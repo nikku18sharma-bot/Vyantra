@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VYNTRA - Join Second Display</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128250;</text></svg>">
+<style>
+  :root { --v1:#7b2ff7; --v2:#b06bff; --bg:#050508; --card:#0d0d16; --line:#221a38; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background: radial-gradient(900px 500px at 50% -10%, #1b0f3a 0%, var(--bg) 60%);
+    color:#e8e6f0; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; display:flex; flex-direction:column; align-items:center; padding:28px 16px; }
+  h1 { font-size: clamp(20px,5vw,30px); letter-spacing: 2px; margin: 10px 0 4px; }
+  .sub { color:#9d94c4; font-size:14px; margin-bottom:26px; text-align:center; max-width:420px; }
+  .box { background: var(--card); border:1px solid var(--line); border-radius:18px; padding:26px 24px; width:min(430px,100%); text-align:center; }
+  .lbl { font-size:12px; letter-spacing:1.5px; color:#8d84b8; margin-bottom:10px; }
+  #code { width:100%; font-size:34px; letter-spacing:12px; text-align:center; padding:12px 8px 12px 20px; border-radius:12px;
+    border:1px solid var(--line); background:#08080f; color:#fff; outline:none; font-weight:800; }
+  #code:focus { border-color: var(--v1); }
+  #join { margin-top:18px; width:100%; padding:14px; font-size:17px; font-weight:800; letter-spacing:1px; color:#fff;
+    background: linear-gradient(135deg, var(--v1), var(--v2)); border:0; border-radius:12px; cursor:pointer; }
+  #join:disabled { opacity:.45; cursor:default; }
+  #err { color:#ff9d9d; font-size:13px; min-height:18px; margin-top:10px; }
+  .how { margin-top:22px; text-align:left; font-size:13px; color:#b7aede; line-height:1.65; }
+  .how b { color:#fff; }
+  .back { margin-top:22px; color:#9d94c4; text-decoration:none; font-size:13px; }
+  .back:hover { color:#fff; }
+</style>
+</head>
+<body>
+  <h1>JOIN SECOND DISPLAY</h1>
+  <div class="sub">Is device ko TV/second screen banao - Air Hockey match yahan live dikhega.</div>
+  <div class="box">
+    <div class="lbl">HOST SCREEN KA 4-DIGIT CODE</div>
+    <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" autocomplete="off">
+    <button id="join" disabled>CONNECT DISPLAY</button>
+    <div id="err"></div>
+    <div class="how">
+      <b>Code kahan milega:</b> jis device par game chal raha hai (host), wahan Air Hockey page par neeche-left
+      <b>CONNECT SECOND DISPLAY</b> dabao - 4-digit code dikhega. Woh code yahan daalo.<br><br>
+      Is screen par view switch karne ka option bhi milega (normal / side / P1 / P2 / split).
+    </div>
+  </div>
+  <a class="back" href="/">&larr; Back to hub</a>
+<script>
+  var code=document.getElementById('code'),join=document.getElementById('join'),err=document.getElementById('err');
+  code.addEventListener('input',function(){
+    code.value=code.value.replace(/[^0-9]/g,'').slice(0,4);
+    join.disabled=code.value.length!==4;err.textContent='';
+  });
+  join.addEventListener('click',function(){
+    if(code.value.length!==4)return;
+    err.textContent='Connecting to host '+code.value+'...';
+    location.href='/air.html?watch='+code.value+'&player=2';
+  });
+  code.addEventListener('keydown',function(e){if(e.key==='Enter'&&!join.disabled)join.click()});
+</script>
+</body>
+</html>

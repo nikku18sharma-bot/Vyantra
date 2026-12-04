@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>VYNTRA Sword Fight - Phone is your Sword</title>
+<meta name="description" content="First-person zombie sword arena. Your phone is the sword - slash zombies coming from all sides.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VYNTRA">
+<meta property="og:title" content="VYNTRA Sword Fight">
+<meta property="og:description" content="First-person zombie sword arena. Your phone is the sword.">
+<meta property="og:image" content="https://vyntra-7xx.pages.dev/og.jpg">
+<style>
+  :root { --bg:#07090f; --panel:#0d1220; --line:#1e2a45; --text:#e8ecf4; --dim:#8b93a7; --acc:#e84545; --acc2:#2f6df6; --warn:#ffb020; --good:#35d07f; }
+  * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; }
+  body { background:var(--bg); color:var(--text); font-family:system-ui,'Segoe UI',Roboto,sans-serif; }
+  .screen { position:fixed; inset:0; display:none; }
+  .screen.on { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #screen-load { background:radial-gradient(1200px 700px at 50% 30%, #140c0c, #07090f); }
+  #screen-load .ttl { font-size:34px; font-weight:900; letter-spacing:.12em; }
+  #screen-load .ttl span { color:var(--acc); }
+  #screen-load .bar { width:220px; height:6px; border-radius:3px; background:#1c1313; margin-top:18px; overflow:hidden; }
+  #screen-load .bar i { display:block; height:100%; width:40%; background:var(--acc); border-radius:3px; animation:ld 1.1s ease-in-out infinite; }
+  @media(max-width:600px){#screen-menu h1{font-size:28px}.mbtn{max-width:90vw}#hud-btns{top:90px}.hbtn{min-width:110px}#menu-note{color:#a6aabd}}
+  @keyframes ld { 0%{margin-left:-40%} 100%{margin-left:100%} }
+  #screen-menu { background:radial-gradient(1200px 700px at 50% 20%, #160d0d, #07090f); text-align:center; padding:20px; overflow-y:auto; }
+  #screen-menu h1 { font-size:42px; font-weight:900; letter-spacing:.08em; }
+  #screen-menu h1 span { color:var(--acc); }
+  #screen-menu .sub { color:var(--dim); margin:8px 0 18px; font-size:15px; }
+  .seg { display:inline-flex; background:#101625; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-bottom:18px; }
+  .seg button { border:0; background:none; color:var(--dim); padding:10px 20px; font-size:14px; font-weight:800; cursor:pointer; letter-spacing:.04em; }
+  .seg button.on { background:var(--acc); color:#1a0606; }
+  .mbtn { display:block; width:320px; margin:10px auto; padding:16px; border:0; border-radius:14px; font-size:18px; font-weight:800; cursor:pointer; letter-spacing:.04em; }
+  .mbtn.go { background:var(--acc); color:#1a0606; }
+  .mbtn.alt { background:#182238; color:var(--text); border:1px solid var(--line); }
+  .mbtn:active { transform:scale(.98); }
+  .mbtn:disabled { opacity:.45; cursor:default; }
+  #menu-note { margin-top:14px; color:#5a6478; font-size:13px; max-width:460px; line-height:1.6; }
+  .qseg { display:inline-flex; background:#101625; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:0 auto 14px; }
+  .qseg button { border:0; background:none; color:var(--dim); padding:8px 14px; font-size:12px; font-weight:800; cursor:pointer; }
+  .qseg button.on { background:#2f6df6; color:#fff; }
+  #screen-game { background:#000; }
+  #gl { position:absolute; inset:0; }
+  #hud { position:absolute; inset:0; pointer-events:none; z-index:5; }
+  #score-wrap { position:absolute; top:10px; left:50%; transform:translateX(-50%); text-align:center; background:rgba(8,10,18,.72); border:1px solid var(--line); border-radius:14px; padding:8px 18px 10px; min-width:230px; }
+  #score-line { font-size:22px; font-weight:900; letter-spacing:.05em; }
+  #score-line .wv { color:var(--warn); } #score-line .kl { color:var(--acc); }
+  #hp-wrap { height:8px; background:#2a1215; border-radius:4px; margin-top:6px; overflow:hidden; }
+  #hp-bar { display:block; height:100%; width:100%; background:linear-gradient(90deg,#e84545,#ff7a45); border-radius:4px; transition:width .2s; }
+  #banner { position:absolute; top:24%; left:50%; transform:translate(-50%,-50%); font-size:30px; font-weight:900; text-align:center; letter-spacing:.04em; text-shadow:0 2px 18px rgba(0,0,0,.85); opacity:0; transition:opacity .25s; white-space:pre-line; }
+  #banner.show { opacity:1; }
+  #banner .sub2 { display:block; font-size:14px; color:var(--dim); font-weight:700; margin-top:6px; letter-spacing:.02em; }
+  #fps { position:absolute; left:10px; top:10px; font-size:12px; color:#5a6478; font-weight:700; background:rgba(8,10,18,.6); padding:4px 8px; border-radius:8px; }
+  #hud-btns { position:absolute; top:10px; right:10px; display:flex; flex-direction:column; gap:8px; pointer-events:auto; z-index:7; }
+  .hbtn { background:rgba(20,14,18,.85); color:var(--text); border:1px solid #4a2c33; border-radius:10px; padding:9px 12px; font-size:12px; font-weight:800; letter-spacing:.05em; cursor:pointer; min-width:118px; text-align:center; }
+  .hbtn:active { background:#3c2530; }
+  .hbtn.on { border-color:var(--acc); color:var(--acc); }
+  .rotb { position:absolute; bottom:26px; z-index:6; pointer-events:auto; background:rgba(20,14,18,.85); color:var(--text); border:1px solid #4a2c33; border-radius:16px; width:84px; height:84px; font-size:30px; font-weight:900; cursor:pointer; opacity:.9; user-select:none; }
+  .rotb:active { background:#3c2530; }
+  #rot-l { left:18px; } #rot-r { right:18px; }
+  #tut { position:absolute; bottom:120px; left:50%; transform:translateX(-50%); background:rgba(8,10,18,.8); border:1px solid var(--line); border-radius:12px; padding:10px 16px; font-size:13px; color:#c8d2e8; max-width:440px; text-align:center; line-height:1.5; display:none; }
+  #dmg { position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, transparent 45%, rgba(200,20,20,.55) 100%); opacity:0; transition:opacity .12s; }
+  #pair-box { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(10,12,22,.95); border:1px solid var(--line); border-radius:16px; padding:22px 26px; text-align:center; z-index:200; display:none; min-width:300px; }
+  #pair-code { font-size:44px; font-weight:900; letter-spacing:14px; color:var(--acc); padding-left:14px; }
+  #pair-status { color:var(--dim); font-size:13px; margin-top:8px; line-height:1.5; }
+  #cam { cursor:crosshair; position:absolute; left:10px; bottom:118px; width:180px; border-radius:10px; border:2px solid var(--line); transform:scaleX(-1); display:none; z-index:6; }
+  #cam.show { display:block; }
+  #obj-hint { position:absolute; left:10px; bottom:96px; width:180px; font-size:11px; color:var(--warn); text-align:center; display:none; z-index:6; line-height:1.4; }
+  #over-box { pointer-events:auto; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(10,12,22,.95); border:1px solid var(--line); border-radius:16px; padding:26px 30px; text-align:center; z-index:9; display:none; }
+  #over-box h2 { font-size:28px; letter-spacing:.06em; }
+  #over-box .big { font-size:40px; font-weight:900; color:var(--acc); margin:10px 0 4px; }
+  #over-box .dim2 { color:var(--dim); font-size:13px; margin-bottom:16px; }
+@media(max-width:600px){#hud-btns{top:104px!important}}</style>
+</head>
+<body>
+<div class="screen on" id="screen-load">
+  <div class="ttl">VYNTRA <span>SWORD FIGHT</span></div>
+  <div class="bar"><i></i></div>
+</div>
+
+<div class="screen" id="screen-menu">
+  <h1>VYNTRA <span>SWORD FIGHT</span></h1>
+  <div class="sub">Zombies aa rahe hain 360&deg; se. Phone = sword. Slash karo, bacho.</div>
+  <div class="seg" id="seg-diff">
+    <button data-d="easy" class="on">EASY</button>
+    <button data-d="medium">MEDIUM</button>
+    <button data-d="hard">HARD</button>
+  </div>
+  <div class="qseg" id="seg-q">
+    <button data-q="auto" class="on">AUTO GFX</button>
+    <button data-q="low">LOW</button>
+    <button data-q="medium">MED</button>
+    <button data-q="high">HIGH</button>
+  </div>
+  <button class="mbtn go" id="btn-phone">PHONE AS SWORD</button>
+  <button class="mbtn alt" id="btn-camobj">CAMERA OBJECT SWORD</button>
+  <button class="mbtn alt" id="btn-laptop">LAPTOP (mouse + keys)</button>
+  <div id="menu-note">
+    Kaise khele: phone ko sword ki tarah pakdo, CALIBRATE dabao, phir haath ghuma ke slash karo.
+    Phone mazbooti se pakdo; chhote swings karo aur aas-paas jagah khaali rakho.
+    Zombies har taraf se aate hain - phone ke arrow buttons (&#9664; &#9654;) se view ghumao 360&deg;.
+    Laptop pe &#9664; &#9654; keys / Q E se ghumo. Zombies paas aane pe slash karo - ek slash me kai mar sakte hain!
+  </div>
+</div>
+
+<div class="screen" id="screen-game">
+  <canvas id="gl"></canvas>
+  <div id="hud">
+    <div id="score-wrap">
+      <div id="score-line"><span class="wv">WAVE 1</span> &nbsp;|&nbsp; <span class="kl">0 KILLS</span></div>
+      <div id="hp-wrap"><i id="hp-bar"></i></div>
+    </div>
+    <div id="banner"></div>
+    <div id="fps"></div>
+    <div id="hud-btns">
+      <button class="hbtn" id="btn-inv">INVERSE SWORD: OFF</button>
+      <button class="hbtn" id="btn-snd">SOUND: ON</button>
+      <button class="hbtn" id="btn-pause">PAUSE</button>
+      <button class="hbtn" id="btn-menu">MENU</button>
+    </div>
+    <button class="rotb" id="rot-l">&#10226;</button>
+    <button class="rotb" id="rot-r">&#10227;</button>
+    <div id="tut"></div>
+    <div id="dmg"></div>
+    <div id="pair-box">
+      <div style="font-size:13px;color:var(--dim);font-weight:800;letter-spacing:.06em">PHONE CODE</div>
+      <div id="pair-code">----</div>
+      <div id="pair-status">Phone me VYNTRA hub > PAIR YOUR PHONE, SWORD FIGHT chuno, ye code daalo.</div>
+    </div>
+    <div id="over-box">
+      <h2>GAME OVER</h2>
+      <div class="big" id="over-score">0</div>
+      <div class="dim2" id="over-best">Best: 0</div>
+      <button class="mbtn go" id="btn-again" style="width:240px">PHIR SE KHELO</button>
+      <button class="mbtn alt" id="btn-tomenu" style="width:240px">MENU</button>
+    </div>
+  </div>
+  <video id="cam" autoplay playsinline muted></video>
+  <div id="obj-hint">Colored object (bottle/racket) pakdo, phir video pe click karke calibrate karo</div>
+</div>
+
+<script>
+/* SWAI - sword phone pairing + camera object tracker (adapted from TTAI, proven blocks) */
+'use strict';
+window.SWAI = (function () {
+  var AI = { ready: false, state: 'idle', phone: null, delegate: 'NONE', _peer: null, _peerConn: null };
+  var CDNS = [
+    'https://cdn.jsdelivr.net/npm/peerjs@1/dist/peerjs.min.js',
+    'https://unpkg.com/peerjs@1/dist/peerjs.min.js'
+  ];
+  var peerPromise = null;
+  function loadPeer() {
+    if (window.Peer) return Promise.resolve(window.Peer);
+    if (peerPromise) return peerPromise;
+    peerPromise = new Promise(function (resolve, reject) {
+      var i = 0;
+      (function next() {
+        if (i >= CDNS.length) { reject(new Error('peerjs load failed')); return; }
+        var s = document.createElement('script');
+        s.src = CDNS[i++];
+        s.onload = function () { resolve(window.Peer); };
+        s.onerror = next;
+        document.head.appendChild(s);
+      })();
+    });
+    return peerPromise;
+  }
+  /* quaternion helpers [w,x,y,z] */
+  function qmul(a, b) {
+    return [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3], a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+            a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1], a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+  }
+  function qconj(q) { return [q[0], -q[1], -q[2], -q[3]]; }
+  AI.qmul = qmul; AI.qconj = qconj;
+
+  AI.startPhonePair = function (opts) {
+    opts = opts || {};
+    var self = this;
+    this.state = 'loading';
+    return loadPeer().then(function (Peer) {
+      return new Promise(function (resolve, reject) {
+        var code = String(1000 + Math.floor(Math.random() * 9000));
+        var peer;
+        var PEER_ICE = { iceServers: [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turns:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+  ] };
+  if (localStorage.getItem('vyntra-force-relay') === '1') PEER_ICE.iceTransportPolicy = 'relay';
+        try { peer = new Peer('sword-' + code, { debug: 0, config: PEER_ICE }); } catch (e) { reject(e); return; }
+        self._peer = peer;
+        var registered = false;
+        var regTimer = setTimeout(function () {
+          if (!registered) {
+            self.state = 'error';
+            self.error = 'Pairing server se 12s me nahi juda. Internet/VPN check karo.';
+            if (opts.onStatus) opts.onStatus(self.error);
+            try { peer.destroy(); } catch (e) {}
+            reject(new Error('broker timeout'));
+          }
+        }, 12000);
+        peer.on('open', function () {
+          registered = true; clearTimeout(regTimer);
+          self._pairCode = code;
+          if (opts.onCode) opts.onCode(code);
+        });
+        peer.on('connection', function (conn) {
+          try {
+            var _dg = [];
+            var _dlog = function (s) {
+              _dg.push(s); if (_dg.length > 14) _dg.shift();
+              var el = document.getElementById('pair-diag');
+              if (!el) { el = document.createElement('div'); el.id = 'pair-diag'; el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;font-size:10px;color:#7f8aa5;max-width:62vw;word-break:break-all;background:rgba(8,12,22,.72);padding:4px 8px;border-radius:8px;pointer-events:none'; document.body.appendChild(el); }
+              el.textContent = 'diag: ' + _dg.join(' ');
+            };
+            conn.on('open', function () { _dlog('conn-open'); });
+            conn.on('error', function (e) { _dlog('conn-err:' + (e && e.type || e)); });
+            var _pc = conn.peerConnection;
+            if (_pc) {
+              _pc.addEventListener('icecandidate', function (e) { _dlog('cand:' + (e.candidate ? (e.candidate.type || '?') : 'end')); });
+              _pc.addEventListener('iceconnectionstatechange', function () { _dlog('ice:' + _pc.iceConnectionState); });
+              _pc.addEventListener('connectionstatechange', function () { _dlog('pc:' + _pc.connectionState); });
+            } else _dlog('no-pc-yet');
+          } catch (e) {}
+          self._peerConn = conn;
+          conn.on('data', function (m) {
+            if (m && m.t === 'phone' && m.q) {
+              self.phone = { q: m.q, g: m.g, a: m.a, tsLocal: Date.now() };
+            }
+            if (opts.onMsg) opts.onMsg(m);
+          });
+          conn.on('open', function () {
+            self.ready = true; self.state = 'ready'; self.delegate = 'PHONE';
+            if (opts.onStatus) opts.onStatus('Phone paired! Sword jaise pakdo aur CALIBRATE dabao.');
+            resolve(code);
+          });
+          conn.on('close', function () {
+            if (self.state === 'ready') { self.state = 'error'; if (opts.onStatus) opts.onStatus('Phone connection gaya - phone page refresh karke dobara pair karo.'); }
+          });
+        });
+        peer.on('error', function (e) {
+          var t = e && e.type;
+          clearTimeout(regTimer);
+          if (t === 'unavailable-id' && !registered && !self._retriedCode) {
+            self._retriedCode = true;
+            try { peer.destroy(); } catch (e2) {}
+            self.startPhonePair(opts).then(resolve, reject);
+            return;
+          }
+          if (!registered) {
+            self.state = 'error';
+            var msg = (t === 'unavailable-id') ? 'Ye code busy tha - retry karo.' : 'Pairing server tak nahi pahuncha - internet check karo.';
+            if (opts.onStatus) opts.onStatus(msg);
+            reject(e);
+          }
+        });
+      });
+    });
+  };
+  AI.send = function (o) { if (this._peerConn && this._peerConn.open) { try { this._peerConn.send(o); } catch (e) {} } };
+
+  /* ---------- calibrated color object tracker (bottle/racket/any bright object as sword) ---------- */
+  AI.objCalib = null;
+  AI.objScan = { present: false, ts: 0 };
+  AI.video = null;
+  try { AI.objCalib = JSON.parse(localStorage.getItem('vyntra-sword-objcalib') || 'null'); } catch (e) { AI.objCalib = null; }
+  function _objCanvas() {
+    if (!AI._objCv) { AI._objCv = document.createElement('canvas'); AI._objCv.width = 160; AI._objCv.height = 120; }
+    return AI._objCv;
+  }
+  function _rgb2h(r, g, b) {
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (d < 1e-6) return 0;
+    var h;
+    if (mx === r) h = ((g - b) / d) % 6;
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  }
+  AI._drawObjSource = function (ctx, W, H) { ctx.drawImage(this.video, 0, 0, W, H); };   // QA-overridable
+  AI.startCamera = function (videoEl) {
+    var self = this;
+    return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 30, max: 30 } }, audio: false })
+      .then(function (stream) {
+        videoEl.srcObject = stream; videoEl.muted = true; videoEl.playsInline = true;
+        return videoEl.play().then(function () { self.video = videoEl; });
+      });
+  };
+  AI.calibrateObjectAt = function (vx, vy) {
+    if (!this.video || !this.video.videoWidth) return null;
+    var cv = _objCanvas(), ctx = cv.getContext('2d', { willReadFrequently: true });
+    this._drawObjSource(ctx, cv.width, cv.height);
+    var cx = Math.round(vx / this.video.videoWidth * cv.width);
+    var cy = Math.round(vy / this.video.videoHeight * cv.height);
+    var img = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    var rs = [], gs = [], bs = [];
+    for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+      var x = Math.min(cv.width - 1, Math.max(0, cx + dx)), y = Math.min(cv.height - 1, Math.max(0, cy + dy));
+      var o = (y * cv.width + x) * 4;
+      rs.push(img[o]); gs.push(img[o + 1]); bs.push(img[o + 2]);
+    }
+    rs.sort(); gs.sort(); bs.sort();
+    var r8 = rs[rs.length >> 1], g8 = gs[gs.length >> 1], b8 = bs[bs.length >> 1];
+    var mx = Math.max(r8, g8, b8), mn = Math.min(r8, g8, b8);
+    var v = mx / 255, sat = mx ? (mx - mn) / mx : 0;
+    if (sat < 0.18) return { error: 'Ye spot gray/white/black lagta hai - object ke COLORED part pe click karo.' };
+    this.objCalib = { h: _rgb2h(r8, g8, b8), s: sat, v: v, len: 0 };
+    try { localStorage.setItem('vyntra-sword-objcalib', JSON.stringify(this.objCalib)); } catch (e) {}
+    return { h: Math.round(this.objCalib.h), s: +sat.toFixed(2), v: +v.toFixed(2) };
+  };
+  AI.clearObjectCalib = function () {
+    this.objCalib = null;
+    try { localStorage.removeItem('vyntra-sword-objcalib'); } catch (e) {}
+  };
+  AI._scanObjectFrame = function () {
+    var out = this.objScan;
+    if (!this.objCalib || !this.video || !this.video.videoWidth) { out.present = false; return; }
+    var cv = _objCanvas(), ctx = cv.getContext('2d', { willReadFrequently: true });
+    this._drawObjSource(ctx, cv.width, cv.height);
+    var W = cv.width, H = cv.height, N = W * H;
+    var img = ctx.getImageData(0, 0, W, H).data;
+    var c = this.objCalib;
+    var tolH = 16, minS = Math.max(0.2, c.s - 0.22), maxS = Math.min(1, c.s + 0.3);
+    var minV = Math.max(0.1, c.v - 0.35), maxV = Math.min(1, c.v + 0.35);
+    var mask = AI._objMask || (AI._objMask = new Uint8Array(N));
+    mask.fill(0);
+    for (var i = 0; i < N; i++) {
+      var o = i * 4, r8 = img[o], g8 = img[o + 1], b8 = img[o + 2];
+      var mx = r8 > g8 ? (r8 > b8 ? r8 : b8) : (g8 > b8 ? g8 : b8);
+      var mn = r8 < g8 ? (r8 < b8 ? r8 : b8) : (g8 < b8 ? g8 : b8);
+      var v = mx / 255; if (v < minV || v > maxV) continue;
+      var sat = mx ? (mx - mn) / mx : 0; if (sat < minS || sat > maxS) continue;
+      var dh = Math.abs(_rgb2h(r8, g8, b8) - c.h); if (dh > 180) dh = 360 - dh;
+      if (dh <= tolH) mask[i] = 1;
+    }
+    var lab = AI._objLab || (AI._objLab = new Int32Array(N));
+    lab.fill(-1);
+    var bestN = 0, bestL = -1, nLab = 0;
+    var stack = AI._objStack || (AI._objStack = new Int32Array(N));
+    for (var s0 = 0; s0 < N; s0++) {
+      if (!mask[s0] || lab[s0] >= 0) continue;
+      var sp = 0, cnt = 0;
+      stack[sp++] = s0; lab[s0] = nLab;
+      while (sp > 0) {
+        var cur = stack[--sp]; cnt++;
+        var cx0 = cur % W;
+        if (cx0 > 0 && mask[cur - 1] && lab[cur - 1] < 0) { lab[cur - 1] = nLab; stack[sp++] = cur - 1; }
+        if (cx0 < W - 1 && mask[cur + 1] && lab[cur + 1] < 0) { lab[cur + 1] = nLab; stack[sp++] = cur + 1; }
+        if (cur >= W && mask[cur - W] && lab[cur - W] < 0) { lab[cur - W] = nLab; stack[sp++] = cur - W; }
+        if (cur < N - W && mask[cur + W] && lab[cur + W] < 0) { lab[cur + W] = nLab; stack[sp++] = cur + W; }
+      }
+      if (cnt > bestN) { bestN = cnt; bestL = nLab; }
+      nLab++;
+    }
+    if (bestL < 0 || bestN < 26) { out.present = false; return; }
+    var n = 0, sx0 = 0, sy0 = 0;
+    for (var j = 0; j < N; j++) if (lab[j] === bestL) { sx0 += j % W; sy0 += (j / W) | 0; n++; }
+    out.x = sx0 / n / W; out.y = sy0 / n / H;
+    out.area = n;
+    out.present = true;
+    out.ts = performance.now();
+  };
+
+  /* SwordTracker (camera object): blob -> sword aim + swing detect */
+  function SwordTracker() {
+    this.present = false;
+    this.aim = { x: 0, y: 0 };       // -1..1 mirrored aim
+    this.vel = { x: 0, y: 0 };
+    this.rawSpeed = 0; this.swingThreshold = 1.6;
+    this.lastSwing = null;
+    this._pp = null; this._pt = 0; this._scanEvery = 1; this._scanN = 0;
+  }
+  SwordTracker.prototype.calibrate = function () { return !!AI.objCalib; };
+  SwordTracker.prototype.update = function (now) {
+    this._scanN++;
+    if (this._scanN % this._scanEvery === 0) AI._scanObjectFrame();
+    var sc = AI.objScan;
+    if (!sc.present || now - sc.ts > 500) { this.present = false; this.rawSpeed *= 0.85; return; }
+    this.present = true;
+    var nx = (0.5 - sc.x) * 2;   // mirrored: object right -> sword right
+    var ny = (0.5 - sc.y) * 2;
+    if (this._pt) {
+      var dt = Math.max(0.005, (now - this._pt) / 1000);
+      var vx = (nx - this._pp.x) / dt, vy = (ny - this._pp.y) / dt;
+      this.vel.x = this.vel.x * 0.25 + vx * 0.75;
+      this.vel.y = this.vel.y * 0.25 + vy * 0.75;
+      var sp = Math.hypot(this.vel.x, this.vel.y);
+      this.rawSpeed = this.rawSpeed * 0.25 + sp * 0.75;
+      if (sp > this.swingThreshold && (!this._lastSwingT || now - this._lastSwingT > 450)) {
+        this._lastSwingT = now; this.lastSwing = { t: now, speed: sp, dir: { x: this.vel.x, y: this.vel.y } };
+      }
+    }
+    this._pp = { x: nx, y: ny }; this._pt = now;
+    this.aim.x += (nx - this.aim.x) * 0.6;
+    this.aim.y += (ny - this.aim.y) * 0.6;
+  };
+  SwordTracker.prototype.takeSwing = function () { var s = this.lastSwing; this.lastSwing = null; return s; };
+  AI.newSwordTracker = function () { return new SwordTracker(); };
+  return AI;
+})();
+</script>
+<script>
+/* Vyntra Sword Fight - first-person fixed-position zombie sword arena */
+'use strict';
+(function () {
+  var AI = window.SWAI;
+  var $ = function (id) { return document.getElementById(id); };
+  var screens = ['screen-load', 'screen-menu', 'screen-game'];
+  function show(id) { for (var i = 0; i < screens.length; i++) $(screens[i]).classList.toggle('on', screens[i] === id); }
+
+  var SET = { quality: 'auto', sound: true, showFps: true, diff: 'easy', inverseSword: false, input: 'laptop' };
+  try { Object.assign(SET, JSON.parse(localStorage.getItem('vyntra-sword-set') || '{}')); } catch (e) {}
+  function saveSet() { try { localStorage.setItem('vyntra-sword-set', JSON.stringify(SET)); } catch (e) {} }
+
+  var QUALITY = {
+    low:    { pr: 0.75, shadows: false, torchLight: 2, fog: [9, 24], stars: 0 },
+    medium: { pr: 1.0,  shadows: false, torchLight: 4, fog: [10, 30], stars: 150 },
+    high:   { pr: Math.min(window.devicePixelRatio || 1, 1.75), shadows: true, torchLight: 4, fog: [12, 38], stars: 400 }
+  };
+  function effQ() {
+    if (SET.quality !== 'auto') return QUALITY[SET.quality] ? SET.quality : 'medium';
+    var cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
+    return (cores <= 4 || mem <= 4) ? 'medium' : 'high';
+  }
+
+  var DIFF = {
+    easy:   { speed: 1.0, dmg: 6,  base: 2, per: 0, cap: 2, spawnGap: 1.6, atkCd: 1.5 },
+    medium: { speed: 1.45, dmg: 9, base: 3, per: 1,   cap: 6, spawnGap: 1.2, atkCd: 1.25 },
+    hard:   { speed: 1.85, dmg: 12, base: 4, per: 1,  cap: 8, spawnGap: 0.9, atkCd: 1.05 }
+  };
+  function waveCount(w) {
+    var D = DIFF[SET.diff] || DIFF.easy;
+    return Math.min(D.base + Math.floor((w - 1) * D.per), D.cap);
+  }
+
+  /* ---------- audio (tiny WebAudio) ---------- */
+  var AC = null;
+  function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } return AC; }
+  function tone(f0, f1, dur, type, gain) {
+    if (!SET.sound) return;
+    var ac = audio(); if (!ac) return;
+    try {
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f0, ac.currentTime);
+      o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), ac.currentTime + dur);
+      g.gain.setValueAtTime(gain || 0.08, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + dur + 0.02);
+    } catch (e) {}
+  }
+  function whoosh() { tone(900, 120, 0.18, 'sawtooth', 0.05); }
+  function hitSnd() { tone(180, 60, 0.16, 'square', 0.09); tone(90, 40, 0.22, 'sine', 0.12); }
+  function groan() { tone(110, 60, 0.5, 'sawtooth', 0.035); }
+  function waveSnd() { tone(440, 880, 0.3, 'triangle', 0.07); }
+
+  /* ---------- three.js scene ---------- */
+  var THREE_CDNS = [
+    'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js',
+    'https://unpkg.com/three@0.149.0/build/three.min.js'
+  ];
+  function loadThree() {
+    if (window.THREE) return Promise.resolve(window.THREE);
+    return new Promise(function (resolve, reject) {
+      var i = 0;
+      (function next() {
+        if (i >= THREE_CDNS.length) { reject(new Error('three load failed')); return; }
+        var s = document.createElement('script');
+        s.src = THREE_CDNS[i++];
+        s.onload = function () { resolve(window.THREE); };
+        s.onerror = next;
+        document.head.appendChild(s);
+      })();
+    });
+  }
+
+  var renderer = null, scene = null, camera = null, swordG = null, swordBlade = null;
+  var torches = [];
+  var G = {
+    phase: 'menu',      // menu | play | over | paused
+    hp: 100, wave: 0, kills: 0, score: 0,
+    yaw: 0, yawTarget: 0,
+    zombies: [], spawnQueue: 0, spawnT: 0, waveT: 0, betweenWaves: false,
+    lastSwing: 0, pendingHit: 0, combo: 0, comboT: 0,
+    phoneQ: null, qCal: null, objTracker: null,
+    aimX: 0, aimY: 0, mouseDown: false,
+    tut: 0, paused: false, time: 0
+  };
+
+  function buildScene() {
+    if (scene) return;
+    var Q = QUALITY[effQ()];
+    var canvas = $('gl');
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: Q.shadows });
+    renderer.setPixelRatio(Q.pr);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    if (Q.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05070d);
+    scene.fog = new THREE.Fog(0x05070d, Q.fog[0], Q.fog[1]);
+    camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.05, 60);
+    camera.position.set(0, 1.6, 0);
+    camera.rotation.order = 'YXZ';
+
+    scene.add(new THREE.AmbientLight(0x4a5570, 0.7));
+    var moon = new THREE.DirectionalLight(0x8fa8d8, 0.55);
+    moon.position.set(-8, 14, -6);
+    if (Q.shadows) { moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024); moon.shadow.camera.left = -18; moon.shadow.camera.right = 18; moon.shadow.camera.top = 18; moon.shadow.camera.bottom = -18; }
+    scene.add(moon);
+
+    // ground
+    var gMat = new THREE.MeshStandardMaterial({ color: 0x232b22, roughness: 0.95 });
+    var ground = new THREE.Mesh(new THREE.CircleGeometry(20, 48), gMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = Q.shadows;
+    scene.add(ground);
+    // arena ring stones
+    var stoneMat = new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.9 });
+    for (var i = 0; i < 14; i++) {
+      var a = i / 14 * Math.PI * 2;
+      var st = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5 + Math.random() * 0.5, 0.7), stoneMat);
+      st.position.set(Math.sin(a) * 17.5, 0.25, Math.cos(a) * 17.5);
+      st.rotation.y = a + Math.random();
+      scene.add(st);
+    }
+    // broken pillars
+    for (var p = 0; p < 8; p++) {
+      var pa = p / 8 * Math.PI * 2 + 0.4;
+      var h = 1.2 + Math.random() * 2.2;
+      var pil = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, h, 8), stoneMat);
+      pil.position.set(Math.sin(pa) * (9 + Math.random() * 5), h / 2, Math.cos(pa) * (9 + Math.random() * 5));
+      pil.castShadow = Q.shadows;
+      scene.add(pil);
+    }
+    // torches
+    var poleMat = new THREE.MeshStandardMaterial({ color: 0x4a3520, roughness: 0.9 });
+    for (var t = 0; t < Q.torchLight; t++) {
+      var ta = t / Q.torchLight * Math.PI * 2 + Math.PI / 4;
+      var tx = Math.sin(ta) * 6.5, tz = Math.cos(ta) * 6.5;
+      var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.2, 6), poleMat);
+      pole.position.set(tx, 1.1, tz); scene.add(pole);
+      var flame = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffa030 }));
+      flame.position.set(tx, 2.3, tz); scene.add(flame);
+      var pl = new THREE.PointLight(0xff8830, 0.9, 12);
+      pl.position.set(tx, 2.35, tz); scene.add(pl);
+      torches.push({ flame: flame, light: pl, seed: Math.random() * 10 });
+    }
+    // stars
+    if (Q.stars > 0) {
+      var sg = new THREE.BufferGeometry();
+      var pos = new Float32Array(Q.stars * 3);
+      for (var s = 0; s < Q.stars; s++) {
+        var th = Math.random() * Math.PI * 2, ph = Math.random() * Math.PI * 0.45;
+        pos[s * 3] = Math.sin(th) * Math.cos(ph) * 45;
+        pos[s * 3 + 1] = Math.sin(ph) * 45 + 3;
+        pos[s * 3 + 2] = Math.cos(th) * Math.cos(ph) * 45;
+      }
+      sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xaab6dd, size: 0.08 })));
+    }
+    buildSword();
+    window.addEventListener('resize', function () {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  }
+
+  function buildSword() {
+    swordG = new THREE.Group();
+    var steel = new THREE.MeshStandardMaterial({ color: 0xdde6f2, roughness: 0.35, metalness: 0.4, emissive: 0x2a3448 });
+    var edge = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.25, metalness: 0.3, emissive: 0x3a4a66 });
+    var grip = new THREE.MeshStandardMaterial({ color: 0x3a2415, roughness: 0.85 });
+    var gold = new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.35, metalness: 0.8 });
+    swordBlade = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.78, 0.012), steel);
+    swordBlade.position.y = 0.47;
+    var edgeM = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.78, 0.015), edge);
+    edgeM.position.set(0.021, 0.47, 0);
+    var tip = new THREE.Mesh(new THREE.ConeGeometry(0.029, 0.11, 4), steel);
+    tip.position.y = 0.91;
+    var guard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.05), gold);
+    guard.position.y = 0.1;
+    var handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.2, 8), grip);
+    handle.position.y = -0.02;
+    var pommel = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), gold);
+    pommel.position.y = -0.14;
+    swordG.add(swordBlade); swordG.add(edgeM); swordG.add(tip); swordG.add(guard); swordG.add(handle); swordG.add(pommel);
+    swordG.position.set(0.32, -0.35, -0.65);
+    swordG.scale.setScalar(0.95);
+    swordG.userData.swing = -1;   // -1 idle, 0..1 swing anim
+    camera.add(swordG);
+    scene.add(camera);
+  }
+
+  /* ---------- zombies ---------- */
+  var zomMats = null;
+  function zombieMats() {
+    if (!zomMats) zomMats = {
+      skin: new THREE.MeshStandardMaterial({ color: 0x6d8a55, roughness: 0.9, emissive: 0x141c0c }),
+      skin2: new THREE.MeshStandardMaterial({ color: 0x577145, roughness: 0.9, emissive: 0x101808 }),
+      eye: new THREE.MeshBasicMaterial({ color: 0xff3030 }),
+      cloth: new THREE.MeshStandardMaterial({ color: 0x5a4a44, roughness: 1, emissive: 0x120c0a })
+    };
+    return zomMats;
+  }
+  function makeZombie(x, z) {
+    var M = zombieMats();
+    var g = new THREE.Group();
+    var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.24, 0.66, 8), M.cloth);
+    torso.position.y = 1.05; g.add(torso);
+    var head = new THREE.Mesh(new THREE.SphereGeometry(0.155, 10, 10), M.skin);
+    head.position.y = 1.52; g.add(head);
+    var e1 = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 6), M.eye);
+    e1.position.set(0.06, 1.56, 0.13); g.add(e1);
+    var e2 = e1.clone(); e2.position.x = -0.06; g.add(e2);
+    var aL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.58, 6), M.skin2);
+    aL.position.set(0.27, 1.22, 0.22); aL.rotation.x = -1.25; g.add(aL);
+    var aR = aL.clone(); aR.position.x = -0.27; g.add(aR);
+    var lL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.72, 6), M.skin2);
+    lL.position.set(0.11, 0.36, 0); g.add(lL);
+    var lR = lL.clone(); lR.position.x = -0.11; g.add(lR);
+    if (QUALITY[effQ()].shadows) { torso.castShadow = true; head.castShadow = true; }
+    g.position.set(x, 0, z);
+    scene.add(g);
+    var D = DIFF[SET.diff] || DIFF.easy;
+    var z = {
+      mesh: g, x: x, z: z, state: 'walk',
+      speed: D.speed * (0.85 + Math.random() * 0.35),
+      dieT: 0, atkCd: 0, phase: Math.random() * 6.28,
+      armL: aL, armR: aR, legL: lL, legR: lR, head: head
+    };
+    G.zombies.push(z);
+    return z;
+  }
+  function killZombie(z) {
+    if (z.state !== 'walk') return;
+    z.state = 'die'; z.dieT = 0;
+    G.kills++; G.combo++; G.comboT = G.time;
+    var bonus = G.combo >= 3 ? G.combo * 5 : 0;
+    G.score += 10 + bonus;
+    hitSnd();
+    updateHud();
+  }
+
+  /* ---------- HUD ---------- */
+  function updateHud() {
+    $('score-line').innerHTML = '<span class="wv">WAVE ' + Math.max(1, G.wave) + '</span> &nbsp;|&nbsp; <span class="kl">' + G.kills + ' KILLS</span>';
+    $('hp-bar').style.width = Math.max(0, G.hp) + '%';
+  }
+  var bannerTimer = 0;
+  function showBanner(txt, sub, ms) {
+    var b = $('banner');
+    b.innerHTML = txt + (sub ? '<span class="sub2">' + sub + '</span>' : '');
+    b.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function () { b.classList.remove('show'); }, ms || 1600);
+  }
+
+  /* ---------- waves ---------- */
+  function nextWave() {
+    G.wave++;
+    G.spawnQueue = waveCount(G.wave);
+    G.spawnT = 0;
+    G.betweenWaves = false;
+    showBanner('WAVE ' + G.wave, G.spawnQueue + ' zombies aa rahe hain', 1800);
+    waveSnd();
+    if (G.wave > 1) { G.hp = Math.min(100, G.hp + 20); updateHud(); }
+  }
+
+  /* ---------- slash ---------- */
+  function doSlash(power) {
+    if (G.phase !== 'play' || G.paused) return false;
+    var now = performance.now();
+    if (now - G.lastSwing < 300) return false;
+    G.lastSwing = now;
+    swordG.userData.swing = 0;
+    G.pendingHit = now + 70;
+    whoosh();
+    if (G.tut > 0) { G.tut = 0; $('tut').style.display = 'none'; }
+    return true;
+  }
+  function hitTest() {
+    var fx = -Math.sin(G.yaw), fz = -Math.cos(G.yaw);
+    var killed = 0;
+    for (var i = 0; i < G.zombies.length; i++) {
+      var z = G.zombies[i];
+      if (z.state !== 'walk') continue;
+      var d = Math.hypot(z.x, z.z);
+      if (d > 2.6) continue;
+      var dot = d > 0.001 ? (z.x * fx + z.z * fz) / d : 1;
+      if (dot > 0.35) { killZombie(z); killed++; }
+    }
+    if (killed >= 2) showBanner(killed + ' ZOMBIES EK SLASH ME!', 'combo x' + G.combo, 900);
+  }
+
+  /* ---------- input: phone ---------- */
+  function calibratePhone() {
+    if (AI.phone && AI.phone.q) { _prevE = null; _prevET = 0; G.qCal = AI.phone.q.slice(); showBanner('CALIBRATED!', 'Ab slash karo', 900); }
+  }
+  function quatEuler(q) {  // YXZ order
+    var w = q[0], x = q[1], y = q[2], z = q[3];
+    var sinp = 2 * (w * y - z * x);
+    sinp = Math.max(-1, Math.min(1, sinp));
+    return {
+      x: Math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y)),
+      y: Math.asin(sinp),
+      z: Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
+    };
+  }
+  var _prevE = null, _prevET = 0;
+  function pollPhone(dt) {
+    if (!AI.phone) return;
+    var p = AI.phone;
+    if (Date.now() - p.tsLocal > 800) return;   // stream stale
+    if (!G.qCal) return;
+    var dq = AI.qmul(p.q, AI.qconj(G.qCal));
+    var e = quatEuler(dq);
+    var inv = SET.inverseSword ? -1 : 1;
+    G.aimX = Math.max(-1.2, Math.min(1.2, inv * -e.z * 1.15));
+    G.aimY = Math.max(-1, Math.min(1, -e.x * 1.1));
+    // swing: gyro magnitude OR angular delta
+    var gm = p.g ? Math.hypot(p.g[0], p.g[1], p.g[2]) : 0;
+    var now = performance.now();
+    if (_prevE && now - _prevET > 5) {
+      var dA = (Math.abs(e.x - _prevE.x) + Math.abs(e.y - _prevE.y) + Math.abs(e.z - _prevE.z)) / ((now - _prevET) / 1000);
+      if (dA > gm) gm = dA;
+    }
+    _prevE = e; _prevET = now;
+    if (gm > 2.7 && now - G.lastSwing > 320) doSlash(Math.min(1, gm / 6));
+  }
+
+  /* ---------- input: camera object ---------- */
+  function pollObject(dt) {
+    if (!G.objTracker) G.objTracker = AI.newSwordTracker();
+    var tr = G.objTracker;
+    tr.update(performance.now());
+    if (!tr.present) return;
+    var inv = SET.inverseSword ? -1 : 1;
+    G.aimX = Math.max(-1.2, Math.min(1.2, inv * tr.aim.x * 1.1));
+    G.aimY = Math.max(-1, Math.min(1, tr.aim.y));
+    var sw = tr.takeSwing();
+    if (sw) doSlash(Math.min(1, sw.speed / 4));
+  }
+
+  /* ---------- input: laptop ---------- */
+  var keys = {};
+  window.addEventListener('keydown', function (e) {
+    keys[e.code] = true;
+    if (e.code === 'Space') { doSlash(0.8); e.preventDefault(); }
+    if (e.code === 'KeyP') togglePause();
+  });
+  window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+  window.addEventListener('mousemove', function (e) {
+    if (SET.input !== 'laptop' || G.phase !== 'play') return;
+    G.aimX = Math.max(-1.2, Math.min(1.2, (e.clientX / window.innerWidth - 0.5) * 2.4));
+    G.aimY = Math.max(-1, Math.min(1, (0.5 - e.clientY / window.innerHeight) * 2));
+  });
+  window.addEventListener('mousedown', function (e) {
+    if (e.target.closest('button,video,input')) return;
+    if (SET.input === 'laptop' && G.phase === 'play') doSlash(0.7);
+  });
+  function pollKeys(dt) {
+    var v = 0;
+    if (keys.ArrowLeft || keys.KeyQ) v -= 1;
+    if (keys.ArrowRight || keys.KeyE) v += 1;
+    if (v) G.yawTarget -= v * 1.9 * dt;
+  }
+
+  /* ---------- rotate buttons (HUD, hold-to-turn) ---------- */
+  function holdBtn(el, dir) {
+    var iv = null;
+    function start(e) { e.preventDefault(); G.yawTarget -= dir * Math.PI / 4; iv = setInterval(function () { G.yawTarget -= dir * Math.PI / 4; }, 380); }
+    function end() { if (iv) { clearInterval(iv); iv = null; } }
+    el.addEventListener('pointerdown', start);
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointerleave', end);
+    el.addEventListener('pointercancel', end);
+  }
+
+  /* ---------- main loop ---------- */
+  var lastT = 0, fpsN = 0, fpsT = 0;
+  function loop(t) {
+    requestAnimationFrame(loop);
+    if (!scene || G.phase === 'menu' || G.phase === 'pair') return;
+    var dt = Math.min(0.05, (t - lastT) / 1000 || 0.016);
+    lastT = t;
+    if (G.paused || G.phase === 'over') return;
+    G.time += dt;
+    // fps counter
+    fpsN++; if (t - fpsT > 1000) { if (SET.showFps) $('fps').textContent = fpsN + ' fps'; fpsN = 0; fpsT = t; }
+    // yaw smoothing
+    pollKeys(dt);
+    var dy = G.yawTarget - G.yaw;
+    G.yaw += dy * Math.min(1, dt * 10);
+    camera.rotation.y = G.yaw;
+    // input
+    if (SET.input === 'phone') pollPhone(dt);
+    else if (SET.input === 'camobj') pollObject(dt);
+    // sword pose
+    var sg = swordG.userData;
+    if (sg.swing >= 0) {
+      sg.swing += dt / 0.22;
+      if (sg.swing >= 1) { sg.swing = -1; }
+      else {
+        var sw = sg.swing;
+        var arc = Math.sin(sw * Math.PI);
+        swordG.rotation.set(-0.95 - arc * 1.5, 0.12 - arc * 1.6, -0.5 + arc * 1.2);
+      }
+    }
+    if (sg.swing < 0) {
+      var bob = Math.sin(G.time * 1.6) * 0.02;
+      swordG.rotation.set(-0.12 + G.aimY * 0.5 + bob, 0.12 + G.aimX * 0.7, -0.5 - G.aimX * 0.3);
+    }
+    // pending hit
+    if (G.pendingHit && performance.now() >= G.pendingHit) { G.pendingHit = 0; hitTest(); }
+    // combo decay
+    if (G.combo && G.time - G.comboT > 1.2) G.combo = 0;
+    // torches flicker
+    for (var ti = 0; ti < torches.length; ti++) {
+      var to = torches[ti];
+      var fl = 0.85 + Math.sin(G.time * 9 + to.seed) * 0.12 + Math.sin(G.time * 23 + to.seed * 3) * 0.06;
+      to.light.intensity = fl; to.flame.scale.setScalar(0.9 + fl * 0.15);
+    }
+    // spawning
+    if (G.spawnQueue > 0 && G.phase === 'play') {
+      G.spawnT -= dt;
+      if (G.spawnT <= 0) {
+        var D = DIFF[SET.diff] || DIFF.easy;
+        var a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 3;
+        makeZombie(Math.sin(a) * r, Math.cos(a) * r);
+        if (Math.random() < 0.4) groan();
+        G.spawnQueue--;
+        G.spawnT = D.spawnGap;
+      }
+    }
+    // zombies
+    var D2 = DIFF[SET.diff] || DIFF.easy;
+    for (var i = G.zombies.length - 1; i >= 0; i--) {
+      var z = G.zombies[i];
+      if (z.state === 'die') {
+        z.dieT += dt;
+        z.mesh.rotation.x = -Math.min(1, z.dieT * 2.4) * Math.PI / 2;
+        if (z.dieT > 1.1) z.mesh.position.y = -(z.dieT - 1.1) * 1.4;
+        if (z.dieT > 1.9) { scene.remove(z.mesh); G.zombies.splice(i, 1); }
+        continue;
+      }
+      // walk toward player
+      var d = Math.hypot(z.x, z.z);
+      if (d > 1.5) {
+        var ux = -z.x / d, uz = -z.z / d;
+        z.x += ux * z.speed * dt; z.z += uz * z.speed * dt;
+        // separation
+        for (var j = 0; j < G.zombies.length; j++) {
+          var o = G.zombies[j];
+          if (o === z || o.state !== 'walk') continue;
+          var ox = z.x - o.x, oz = z.z - o.z, od = Math.hypot(ox, oz);
+          if (od < 0.7 && od > 0.001) { z.x += ox / od * dt * 0.8; z.z += oz / od * dt * 0.8; }
+        }
+      } else {
+        // attack
+        z.atkCd -= dt;
+        if (z.atkCd <= 0) {
+          z.atkCd = D2.atkCd;
+          G.hp -= D2.dmg;
+          updateHud();
+          var dm = $('dmg'); dm.style.opacity = 1;
+          setTimeout(function () { dm.style.opacity = 0; }, 200);
+          tone(70, 50, 0.25, 'square', 0.1);
+          if (G.hp <= 0) { gameOver(); return; }
+        }
+      }
+      // face player + anim
+      z.mesh.position.x = z.x; z.mesh.position.z = z.z;
+      z.mesh.rotation.y = Math.atan2(-z.x, -z.z);
+      var wk = G.time * 5 * (z.speed / 1.4) + z.phase;
+      z.mesh.position.y = Math.abs(Math.sin(wk)) * 0.05;
+      z.armL.rotation.x = -1.25 + Math.sin(wk) * 0.28;
+      z.armR.rotation.x = -1.25 - Math.sin(wk) * 0.28;
+      z.legL.rotation.x = Math.sin(wk) * 0.5;
+      z.legR.rotation.x = -Math.sin(wk) * 0.5;
+      z.head.rotation.z = Math.sin(G.time * 1.3 + z.phase) * 0.12;
+    }
+    if (G.betweenWaves && G.phase === 'play') { G.waveT -= dt; if (G.waveT <= 0) nextWave(); }
+    // wave clear?
+    if (G.phase === 'play' && G.spawnQueue === 0 && G.zombies.length === 0 && !G.betweenWaves) {
+      G.betweenWaves = true;
+      showBanner('WAVE ' + G.wave + ' CLEAR!', '+20 HP. Agli wave thodi der me...', 2200);
+      G.waveT = 2.6;
+    }
+    renderer.render(scene, camera);
+  }
+
+  /* ---------- game flow ---------- */
+  function startGame() {
+    buildScene();
+    // reset state
+    for (var i = 0; i < G.zombies.length; i++) scene.remove(G.zombies[i].mesh);
+    G.zombies = [];
+    G.hp = 100; G.wave = 0; G.kills = 0; G.score = 0;
+    G.yaw = 0; G.yawTarget = 0; G.combo = 0; G.paused = false; G.qCal = null;
+    G.pendingHit = 0; G.lastSwing = 0; G.betweenWaves = false; _prevE = null; _prevET = 0;
+    $('btn-pause').textContent = 'PAUSE';
+    camera.rotation.y = 0;
+    updateHud();
+    show('screen-game');
+    G.phase = 'play';
+    if (SET.input !== 'camobj') { $('cam').classList.remove('show'); $('obj-hint').style.display = 'none'; if (AI.video && AI.video.srcObject) AI.video.srcObject.getTracks().forEach(function(t){t.stop();}); }
+    nextWave();
+    // tutorial hint
+    var hint = SET.input === 'phone' ? 'Phone ghumao = sword ghoomta hai. Tez swing = SLASH. Phone ke &#9664; &#9654; buttons se peeche dekho!'
+      : SET.input === 'camobj' ? 'Colored object ghumao = sword. Tez hilao = SLASH. Screen ke &#10226; &#10227; buttons se view ghumao.'
+      : 'Mouse = sword aim, Click/Space = SLASH. &#9664; &#9654; / Q E se 360&deg; ghumo.';
+    $('tut').innerHTML = hint;
+    $('tut').style.display = 'block';
+    G.tut = 1;
+    setTimeout(function () { if (G.tut) { G.tut = 0; $('tut').style.display = 'none'; } }, 16000);
+    audio();
+  }
+  function gameOver() {
+    G.phase = 'over';
+    var best = 0;
+    try { best = +(localStorage.getItem('vyntra-sword-best') || 0); } catch (e) {}
+    if (G.score > best) { best = G.score; try { localStorage.setItem('vyntra-sword-best', String(best)); } catch (e) {} }
+    $('over-score').textContent = G.score + ' pts';
+    $('over-best').textContent = 'Wave ' + G.wave + ' | ' + G.kills + ' kills &middot; Best: ' + best;
+    $('over-box').style.display = 'block';
+    tone(220, 40, 1.2, 'sawtooth', 0.08);
+  }
+  function togglePause() {
+    if (G.phase !== 'play') return;
+    G.paused = !G.paused;
+    $('btn-pause').textContent = G.paused ? 'RESUME' : 'PAUSE';
+    showBanner(G.paused ? 'PAUSED' : 'CHALU!', '', 800);
+  }
+
+  /* ---------- wiring ---------- */
+  function toggleInverse() {
+    SET.inverseSword = !SET.inverseSword; saveSet();
+    var b = $('btn-inv');
+    b.textContent = 'INVERSE SWORD: ' + (SET.inverseSword ? 'ON' : 'OFF');
+    b.classList.toggle('on', SET.inverseSword);
+    AI.send({ t: 'settings', inverseSword: SET.inverseSword });
+  }
+  $('btn-inv').addEventListener('click', toggleInverse);
+  $('btn-snd').addEventListener('click', function () {
+    SET.sound = !SET.sound; saveSet();
+    this.textContent = 'SOUND: ' + (SET.sound ? 'ON' : 'OFF');
+  });
+  $('btn-pause').addEventListener('click', togglePause);
+  $('btn-menu').addEventListener('click', function () { G.phase = 'menu'; $('over-box').style.display = 'none'; show('screen-menu'); });
+  $('btn-again').addEventListener('click', function () { $('over-box').style.display = 'none'; startGame(); });
+  $('btn-tomenu').addEventListener('click', function () { $('over-box').style.display = 'none'; G.phase = 'menu'; show('screen-menu'); });
+  holdBtn($('rot-l'), -1);
+  holdBtn($('rot-r'), 1);
+
+  Array.prototype.forEach.call(document.querySelectorAll('#seg-diff button'), function (b) {
+    b.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('#seg-diff button'), function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      SET.diff = b.dataset.d; saveSet();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#seg-q button'), function (b) {
+    b.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('#seg-q button'), function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      SET.quality = b.dataset.q; saveSet();
+    });
+  });
+  // restore segs
+  (function () {
+    Array.prototype.forEach.call(document.querySelectorAll('#seg-diff button'), function (b) { b.classList.toggle('on', b.dataset.d === SET.diff); });
+    Array.prototype.forEach.call(document.querySelectorAll('#seg-q button'), function (b) { b.classList.toggle('on', b.dataset.q === SET.quality); });
+    $('btn-inv').textContent = 'INVERSE SWORD: ' + (SET.inverseSword ? 'ON' : 'OFF');
+    $('btn-inv').classList.toggle('on', SET.inverseSword);
+  })();
+
+  $('btn-phone').addEventListener('click', function () {
+    SET.input = 'phone'; saveSet();
+    if (AI._peer) { try { AI._peer.destroy(); } catch(e) {} }
+    G.phase = 'pair'; show('screen-game');
+    $('pair-box').style.display = 'block';
+    $('pair-status').textContent = 'Phone me VYNTRA hub > PAIR YOUR PHONE, SWORD FIGHT chuno, code daalo.';
+    AI.startPhonePair({
+      onCode: function (code) { $('pair-code').textContent = code; },
+      onStatus: function (s) { $('pair-status').textContent = s; },
+      onMsg: function (m) {
+        if (!m) return;
+        if (m.ev === 'cal') calibratePhone();
+        if (m.ev === 'inverse') toggleInverse();
+        if (m.ev === 'settings') AI.send({ t: 'settings', inverseSword: SET.inverseSword });
+        if (m.ev === 'rotate') { G.yawTarget -= (m.dir || 1) * Math.PI / 4; }
+        if (m.ev === 'slash') doSlash(0.8);
+      }
+    }).then(function () {
+      $('pair-box').style.display = 'none';
+      startGame();
+    }).catch(function () {
+      $('pair-status').textContent = 'Pair nahi hua - internet check karke PHONE AS SWORD dobara dabao.';
+    });
+  });
+  $('btn-camobj').addEventListener('click', function () {
+    SET.input = 'camobj'; saveSet();
+    var cam = $('cam');
+    AI.startCamera(cam).then(function () {
+      cam.classList.add('show');
+      $('obj-hint').style.display = 'block';
+      startGame();
+    }).catch(function () {
+      $('menu-note').textContent = 'Camera nahi mila - permission allow karo ya PHONE AS SWORD chuno.';
+    });
+  });
+  $('cam').addEventListener('click', function (e) {
+    var cam = e.target;
+    var r = cam.getBoundingClientRect();
+    var vx = (1 - (e.clientX - r.left) / r.width) * cam.videoWidth;
+    var vy = (e.clientY - r.top) / r.height * cam.videoHeight;
+    var res = AI.calibrateObjectAt(vx, vy);
+    if (res && res.error) { $('obj-hint').textContent = res.error; }
+    else if (res) { $('obj-hint').textContent = 'Calibrated! Object ko sword ki tarah ghumao.'; setTimeout(function () { $('obj-hint').style.display = 'none'; }, 2500); }
+  });
+  $('btn-laptop').addEventListener('click', function () {
+    SET.input = 'laptop'; saveSet();
+    startGame();
+  });
+
+  /* ---------- QA hooks ---------- */
+  window.TekSword = {
+    SET: SET, AI: AI, G: G,
+    startGame: startGame, doSlash: doSlash, nextWave: nextWave,
+    spawnZombie: function (angleDeg, dist) {
+      buildScene();
+      var a = angleDeg * Math.PI / 180;
+      return makeZombie(Math.sin(a) * (dist || 10), Math.cos(a) * (dist || 10));
+    },
+    setYaw: function (y) { G.yaw = y; G.yawTarget = y; camera && (camera.rotation.y = y); },
+    _scene: function () { return scene; },
+    _zombies: function () { return G.zombies; },
+    _waveCount: waveCount,
+    hitTest: hitTest,
+    calibratePhone: calibratePhone
+  };
+
+  /* ---------- boot ---------- */
+  loadThree().then(function () {
+    show('screen-menu');
+    requestAnimationFrame(loop);
+  }).catch(function () {
+    document.querySelector('#screen-load .ttl').textContent = 'Load nahi hua - internet check karke refresh karo.';
+  });
+})();
+</script>
+</body>
+</html>

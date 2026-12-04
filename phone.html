@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=4328743a-cc09-4ef3-8710-e2769ba4eb9b
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>VYNTRA - Phone Controller</title>
+<meta name="description" content="Ek hi phone controller har VYNTRA game ke liye - cricket bat, table tennis paddle aur aage aane wale games.">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background:#0b0e14; color:#e8ecf4; font-family:system-ui,Segoe UI,Roboto,sans-serif; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; text-align:center; }
+  h1 { font-size:22px; margin-bottom:6px; }
+  h1 span { color:#35d07f; }
+  .sub { color:#8b93a7; font-size:14px; margin-bottom:22px; }
+  #sel { width:100%; max-width:360px; }
+  .gcard { display:flex; align-items:center; gap:14px; width:100%; text-align:left; background:#11151f; border:2px solid #232a3a; border-radius:16px; padding:16px; margin-bottom:12px; cursor:pointer; color:#e8ecf4; }
+  .gcard:active { transform:scale(.98); border-color:#35d07f; }
+  .gcard .orb { width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:17px; flex:none; }
+  .gcard .nm { font-size:17px; font-weight:900; letter-spacing:.05em; }
+  .gcard .ds { font-size:12px; color:#8b93a7; margin-top:2px; }
+  .gcard.dis { opacity:.45; }
+  #ctrl { display:none; width:100%; max-width:360px; }
+  #back { background:none; border:0; color:#5a6478; font-size:13px; font-weight:700; margin-bottom:14px; cursor:pointer; }
+  #codeRow { display:flex; gap:10px; margin-bottom:16px; justify-content:center; }
+  #code { width:150px; font-size:34px; letter-spacing:10px; text-align:center; padding:10px 6px 10px 16px; border-radius:12px; border:2px solid #232a3a; background:#11151f; color:#35d07f; font-weight:800; }
+  .btn { border:0; border-radius:12px; padding:14px 22px; font-size:17px; font-weight:700; cursor:pointer; }
+  #pair { background:#35d07f; color:#04160c; }
+  #cal { background:#2f6df6; color:#fff; display:none; width:100%; max-width:320px; margin-top:14px; padding:20px; font-size:19px; }
+  #inverse { display:none; background:#753cd2; color:white; margin-top:12px; }
+  #act { display:none; background:#20b96e; color:#041b0e; margin-top:14px; min-width:220px; }
+  #st { margin-top:18px; font-size:14px; color:#9fb0c8; min-height:20px; }
+  #nums { margin-top:6px; font-size:12px; color:#5a6478; }
+  #dot { width:16px; height:16px; border-radius:50%; background:#ff5555; margin:18px auto 0; }
+  #dot.on { background:#35d07f; box-shadow:0 0 16px #35d07f; }
+  .tip { margin-top:26px; font-size:13px; color:#5a6478; max-width:340px; line-height:1.5; }
+  #posRow { display:none; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; max-width:320px; width:100%; }
+  #posRow .sp { padding:10px 6px; font-size:13px; background:#182238; color:#eef2ff; min-height:42px; }
+</style>
+</head>
+<body>
+<h1>VYNTRA <span>Phone Controller</span></h1>
+<div class="sub" id="sub">Kaunsa game khel rahe ho?</div>
+
+<div id="sel">
+  <button class="gcard" data-game="cricket">
+    <div class="orb" style="background:radial-gradient(circle at 35% 30%,#35d07f55,#123a24);color:#35d07f;border:1px solid #35d07f44">MD</div>
+    <div><div class="nm">MAIDAAN CRICKET</div><div class="ds">Phone = bat. Swing karke chhakke maaro.</div></div>
+  </button>
+  <button class="gcard" data-game="hockey"><div class="orb" style="background:#12343a;color:#44ddce">AH</div><div><div class="nm">AIR HOCKEY</div><div class="ds">Phone = striker. Move and swing to strike.</div></div></button>
+</div>
+
+<div id="ctrl">
+  <button id="back">&#9664; GAME BADLO</button>
+  <div class="sub" style="margin-bottom:16px">Laptop screen pe jo 4-digit code dikhe, yahan daalo</div>
+  <div id="codeRow">
+    <input id="code" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="0000" autocomplete="off">
+    <button class="btn" id="pair">PAIR</button>
+  </div>
+  <button class="btn" id="cal">CALIBRATE - ye pose = ready stance</button>
+  <button class="btn" id="inverse" aria-pressed="false">INVERSE: OFF</button>
+  <button class="btn" id="act">ACTION</button>
+  <div id="posRow">
+    <button class="btn sp" data-dx="0" data-dz="0" style="grid-column:1/-1">CENTRE</button>
+    <button class="btn sp" id="pos-l" data-dx="-0.14" data-dz="0">&#9664; LEFT</button>
+    <button class="btn sp" id="pos-r" data-dx="0.14" data-dz="0">RIGHT &#9654;</button>
+    <button class="btn sp" id="pos-f" data-dx="0" data-dz="-0.12">FWD &#9650;</button>
+    <button class="btn sp" id="pos-b" data-dx="0" data-dz="0.12">BACK &#9660;</button>
+  </div>
+  <div id="dot"></div>
+  <div id="st">Code daalo aur PAIR dabao</div>
+  <div id="nums"></div>
+  <div class="tip" id="tip"></div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1/dist/peerjs.min.js"></script>
+<script>
+(function () {
+  var GAMES = {
+    cricket: {
+      prefix: 'maidaan-', name: 'Maidaan Cricket',
+      inverseLabel: 'INVERSE BAT', inverseKey: 'inverseBat',
+      actLabel: 'RUN - one tap, one run', actEv: 'run', actShow: function () { return false; },
+      posLabels: { l: '\u25C0 OFF', r: 'LEG \u25B6', f: 'FWD \u25B2', b: 'BACK \u25BC' },
+      posSteps: { dx: 0.12, dz: 0.15 },
+      tip: 'Phone ko bat ke HANDLE ki tarah pakdo. Pehle seedha neeche pitch ki taraf point karke CALIBRATE dabao, phir khelo. Screen on hi rahegi.',
+      paired: 'Paired! Phone ko bat ke handle ki tarah pakdo - phir CALIBRATE dabao.'
+    },
+    tt: {
+      prefix: 'ttable-', name: 'Table Tennis',
+      inverseLabel: 'INVERSE PADDLE', inverseKey: 'inversePaddle',
+      actLabel: 'SERVE / HIT', actEv: 'serve', actShow: function () { return true; },
+      posLabels: { l: '\u25C0 LEFT', r: 'RIGHT \u25B6', f: 'CLOSE \u25B2', b: 'BACK \u25BC' },
+      posSteps: { dx: 0.14, dz: 0.12 },
+      tip: 'Phone ko paddle ke handle ki tarah pakdo, screen apni taraf. Ready stance me pakad ke CALIBRATE dabao. Jab ball aaye to swing karo - game thoda sahi bhi aim kar dega (assist).',
+      paired: 'Paired! Phone ko paddle jaise pakdo - phir CALIBRATE dabao.'
+    },
+    bd: {
+      prefix: 'vbd-', name: 'Badminton',
+      inverseLabel: 'INVERSE RACKET', inverseKey: 'inversePaddle',
+      actLabel: 'SERVE / HIT', actEv: 'serve', actShow: function () { return true; },
+      posLabels: { l: '\u25C0 LEFT', r: 'RIGHT \u25B6', f: 'CLOSE \u25B2', b: 'BACK \u25BC' },
+      posSteps: { dx: 0.3, dz: 0.3 },
+      tip: 'Phone ko racket ke handle ki tarah pakdo, screen apni taraf. Baseline pe ready stance me CALIBRATE dabao. Shuttle hawa me hai tabhi swing karo - bounce nahi hota! Assist aim sambhal lega.',
+      paired: 'Paired! Phone ko racket jaise pakdo - phir CALIBRATE dabao.'
+    },
+    bowling: {
+      prefix:'bowling-',name:'Bowling',inverseLabel:'INVERSE AIM',inverseKey:'inversePaddle',actLabel:'ROLL',actEv:'serve',actShow:function(){return true;},
+      posLabels:{l:'AIM LEFT',r:'AIM RIGHT',f:'',b:''},posSteps:{dx:.12,dz:0},posFB:false,
+      tip:'Hold ready and CALIBRATE. Swing forward gently to roll, faster for more speed. Twist your wrist for spin. Keep a firm grip and clear space.',paired:'Paired! CALIBRATE then swing to roll.'
+    },
+    hockey: {
+      prefix:'hockey-', name:'Air Hockey', inverseLabel:'INVERSE STRIKER', inverseKey:'inversePaddle',
+      actLabel:'SERVE',actEv:'serve',actShow:function(){return true;},
+      posLabels:{l:'LEFT',r:'RIGHT',f:'FORWARD',b:'BACK'},posSteps:{dx:.14,dz:.12},
+      tip:'Hold your phone like the TT handle. CALIBRATE then move/swing your hand to guide the striker. Small motions, firm grip. This is a virtual handle, not exact room-position tracking.',
+      paired:'Paired! Hold ready, CALIBRATE, then SERVE.'
+    },
+    sword: {
+      prefix: 'sword-', name: 'Sword Fight',
+      inverseLabel: 'INVERSE SWORD', inverseKey: 'inverseSword',
+      actLabel: 'SLASH', actEv: 'slash', actShow: function () { return true; },
+      posLabels: { l: '\u27F2 LEFT', r: 'RIGHT \u27F3', f: '', b: '' },
+      posSteps: { dx: 0.14, dz: 0.12 }, posEv: 'rotate', posFB: false,
+      tip: 'Phone ko sword ki tarah pakdo, CALIBRATE dabao. Tez swing = slash. LEFT/RIGHT buttons se view 360 ghumao. SLASH button bhi chalta hai.',
+      paired: 'Paired! Phone ko sword jaise pakdo - phir CALIBRATE dabao.'
+    },
+    tennis: {
+      prefix: 'vtn-', name: 'Tennis',
+      inverseLabel: 'INVERSE RACKET', inverseKey: 'inversePaddle',
+      actLabel: 'SERVE / HIT', actEv: 'serve', actShow: function () { return true; },
+      posLabels: { l: '\u25C0 LEFT', r: 'RIGHT \u25B6', f: 'CLOSE \u25B2', b: 'BACK \u25BC' },
+      posSteps: { dx: 0.3, dz: 0.3 },
+      tip: 'Phone ko racket ke handle ki tarah pakdo, screen apni taraf. Baseline pe ready stance me CALIBRATE dabao. Ball aaye to swing karo - assist aim sambhal lega. Volley bhi chalta hai!',
+      paired: 'Paired! Phone ko racket jaise pakdo - phir CALIBRATE dabao.'
+    }
+  };
+  var GAME = null;
+  var st = document.getElementById('st'), nums = document.getElementById('nums'), dot = document.getElementById('dot');
+  var calBtn = document.getElementById('cal'), pairBtn = document.getElementById('pair'), codeIn = document.getElementById('code');
+  var conn = null, quat = null, gyro = [0, 0, 0], accel = [0, 0, 0], lastSend = 0, sent = 0, fpsT = 0, lastSensor = 0;
+
+  function selectGame(g) {
+    if (!GAMES[g]) g = 'cricket';
+    GAME = g;
+    try { localStorage.setItem('vyntra-phone-game', g); } catch (e) {}
+    var C = GAMES[g];
+    document.getElementById('sel').style.display = 'none';
+    document.getElementById('ctrl').style.display = 'block';
+    document.getElementById('sub').textContent = C.name + ' - phone controller';
+    document.getElementById('inverse').textContent = C.inverseLabel + ': OFF';
+    document.getElementById('act').textContent = C.actLabel;
+    document.getElementById('pos-l').textContent = C.posLabels.l;
+    document.getElementById('pos-r').textContent = C.posLabels.r;
+    document.getElementById('pos-f').textContent = C.posLabels.f;
+    document.getElementById('pos-b').textContent = C.posLabels.b;
+    document.getElementById('pos-l').dataset.dx = -C.posSteps.dx; document.getElementById('pos-r').dataset.dx = C.posSteps.dx;
+    document.getElementById('pos-f').dataset.dz = -C.posSteps.dz; document.getElementById('pos-b').dataset.dz = C.posSteps.dz;
+    document.querySelector('#posRow button').style.display = C.posEv === 'rotate' ? 'none' : '';
+    var fb = C.posFB !== false;
+    document.getElementById('pos-f').style.display = fb ? '' : 'none';
+    document.getElementById('pos-b').style.display = fb ? '' : 'none';
+    document.getElementById('tip').textContent = C.tip;
+    setTimeout(function () { codeIn.focus(); }, 150);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.gcard[data-game]'), function (b) {
+    b.addEventListener('click', function () { selectGame(b.dataset.game); });
+  });
+  document.getElementById('back').addEventListener('click', function () {
+    document.getElementById('sel').style.display = 'block';
+    document.getElementById('ctrl').style.display = 'none';
+    document.getElementById('sub').textContent = 'Kaunsa game khel rahe ho?';
+  });
+  // preselect via ?game= or last used
+  var qs = new URLSearchParams(location.search).get('game') || new URLSearchParams(location.search).get('g');
+  if (qs && GAMES[qs]) selectGame(qs);
+  else { try { var last = localStorage.getItem('vyntra-phone-game'); if (last && GAMES[last] && new URLSearchParams(location.search).has('auto')) selectGame(last); } catch (e) {} }
+
+  function qmul(a, b) {
+    return [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3], a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+            a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1], a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+  }
+  function axisQ(x, y, z, ang) { var s = Math.sin(ang / 2); return [Math.cos(ang / 2), x * s, y * s, z * s]; }
+  var QX90 = axisQ(1, 0, 0, -Math.PI / 2);
+  function oriToQ(alpha, beta, gamma) {
+    var a = alpha * Math.PI / 180, b = beta * Math.PI / 180, g = -gamma * Math.PI / 180;
+    var q = qmul(qmul(axisQ(0, 1, 0, a), axisQ(1, 0, 0, b)), axisQ(0, 0, 1, g));
+    q = qmul(q, QX90);
+    var orient = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
+    q = qmul(q, axisQ(0, 0, 1, -orient * Math.PI / 180));
+    var l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+    return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
+  }
+  window.addEventListener('deviceorientation', function (e) {
+    if (e.alpha === null || e.alpha === undefined) return;
+    quat = oriToQ(e.alpha, e.beta || 0, e.gamma || 0);
+    lastSensor = Date.now();
+  }, true);
+  window.addEventListener('devicemotion', function (e) {
+    var r = e.rotationRate;
+    if (r && r.alpha !== null && r.alpha !== undefined) gyro = [(r.alpha || 0) * Math.PI / 180, (r.beta || 0) * Math.PI / 180, (r.gamma || 0) * Math.PI / 180];
+    var ac2 = e.acceleration || e.accelerationIncludingGravity;
+    if (ac2 && ac2.x !== null) accel = [ac2.x || 0, ac2.y || 0, ac2.z || 0];
+    lastSensor = Date.now();
+  }, true);
+  function send(o) { if (conn && conn.open) { try { conn.send(o); } catch (e) {} } }
+  setInterval(function () {
+    if (!quat || !conn || !conn.open) return;
+    var now = Date.now();
+    if (now - lastSend < 8) return;
+    lastSend = now;
+    send({ t: 'phone', q: quat, g: gyro, a: accel, ts: now });
+    sent++;
+    if (!fpsT) fpsT = now;
+    if (now - fpsT >= 1000) { nums.textContent = 'streaming ' + (sent * 1000 / (now - fpsT)).toFixed(0) + '/s'; sent = 0; fpsT = now; }
+    if (now - lastSensor > 1500) st.textContent = 'Sensor data nahi aa raha - browser me sensors allow karo.';
+  }, 8);
+  function askSensors(done) {
+    var need = [];
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') need.push(DeviceOrientationEvent.requestPermission());
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') need.push(DeviceMotionEvent.requestPermission());
+    } catch (e) {}
+    if (need.length) Promise.all(need).then(done).catch(done); else done();
+  }
+  var chkRelay = document.getElementById('chkRelay');
+  if (chkRelay) {
+    chkRelay.checked = localStorage.getItem('vyntra-force-relay') === '1';
+    chkRelay.addEventListener('change', function () { localStorage.setItem('vyntra-force-relay', this.checked ? '1' : '0'); });
+  }
+  var autoRelayNextAttempt = false; // retry-only state, never a saved preference
+  pairBtn.addEventListener('click', function () {
+    var code = (codeIn.value || '').trim();
+    if (!/^\d{4}$/.test(code)) { st.textContent = '4-digit code daalo (laptop screen pe dikhega)'; return; }
+    pairBtn.disabled = true;
+    st.textContent = 'Sensors on ho rahe...';
+    askSensors(function () {
+      st.textContent = 'Laptop se jud raha...';
+      var PEER_ICE = { iceServers: [
+        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+        { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+        { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+        { urls: 'turns:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+      ] };
+      var relayAttempt = autoRelayNextAttempt || localStorage.getItem('vyntra-force-relay') === '1';
+      autoRelayNextAttempt = false;
+      if (relayAttempt) PEER_ICE.iceTransportPolicy = 'relay';
+      var peer = new Peer({ debug: 0, config: PEER_ICE });
+      peer.on('open', function () {
+        conn = peer.connect(GAMES[GAME].prefix + code, { reliable: true });
+        var openTimer = setTimeout(function () {
+          if (!conn || !conn.open) {
+            if (!relayAttempt) {
+              // Try relay once for this pairing only; keep the user's preference unchanged.
+              autoRelayNextAttempt = true;
+              st.textContent = 'Seedha rasta nahi mila - RELAY mode se dobara jud raha (wahi code)...';
+              try { peer.destroy(); } catch (e) {}
+              pairBtn.disabled = false;
+              pairBtn.click();
+              return;
+            }
+            st.textContent = 'Laptop tak nahi pahuncha (relay se bhi nahi, 20s). Try: 1) laptop pe naya code aaya? wahi daalo 2) laptop pe game page REFRESH karke naya code lo, phir PAIR 3) laptop ka VPN/antivirus off karke try 4) laptop pe pair-diag (neeche left) ka screenshot bhejo.';
+            pairBtn.disabled = false;
+          }
+        }, 20000);
+        conn.on('data', function (m) {
+          if (m && m.t === 'settings') {
+            var ib = document.getElementById('inverse'), C = GAMES[GAME];
+            var on = (m[C.inverseKey] !== undefined) ? !!m[C.inverseKey] : (C.inverseKey === 'inversePaddle' ? m.inversePaddle : m.inverseBat);
+            ib.textContent = C.inverseLabel + ': ' + (on ? 'ON' : 'OFF');
+            ib.setAttribute('aria-pressed', String(!!on));
+            if (GAME === 'cricket') {
+            var actEl = document.getElementById('act');
+            if (m.actLabel) actEl.textContent = m.actLabel;
+            var showA = (m.actShow !== undefined) ? !!m.actShow : (m.runMode === 'button');
+            actEl.style.display = showA ? 'block' : 'none';
+          }
+          }
+        });
+        conn.on('open', function () {
+          clearTimeout(openTimer);
+          window.__qaSend = function (o) { send(o); };
+          st.textContent = GAMES[GAME].paired;
+          dot.classList.add('on');
+          calBtn.style.display = 'block';
+          document.getElementById('posRow').style.display = 'grid';
+          document.getElementById('inverse').style.display = 'block';
+          if (GAMES[GAME].actShow()) document.getElementById('act').style.display = 'block';
+          send({ t: 'phone', ev: 'settings', ts: Date.now() });
+          if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {});
+        });
+        conn.on('close', function () { clearTimeout(openTimer); dot.classList.remove('on'); st.textContent = 'Connection gaya - PAIR dobara dabao.'; pairBtn.disabled = false; });
+        conn.on('error', function () { pairBtn.disabled = false; });
+      });
+      peer.on('error', function (e) {
+        pairBtn.disabled = false;
+        var t = e && e.type;
+        st.textContent = (t === 'peer-unavailable') ? 'Code nahi mila - laptop pe jo code ABHI dikhta hai wahi daalo.'
+          : (t === 'network' || t === 'server-error' || t === 'socket-error') ? 'Pairing server tak nahi pahuncha - phone ka internet/WiFi check karo.'
+          : 'Connect nahi hua (' + t + ') - internet check karke phir PAIR dabao.';
+      });
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#posRow button'), function (b) {
+    b.addEventListener('click', function () {
+      var C = GAMES[GAME];
+      if (C && C.posEv === 'rotate') {
+        send({ t: 'phone', ev: 'rotate', dir: parseFloat(b.dataset.dx) < 0 ? -1 : 1, ts: Date.now() });
+        st.textContent = 'View ghumaya: ' + b.textContent;
+      } else {
+        send({ t: 'phone', ev: 'stance', dx: parseFloat(b.dataset.dx), dz: parseFloat(b.dataset.dz), ts: Date.now() });
+        st.textContent = 'Position: ' + b.textContent;
+      }
+      if (navigator.vibrate) navigator.vibrate(10);
+    });
+  });
+  document.getElementById('inverse').addEventListener('click', function () { send({ t: 'phone', ev: 'inverse', ts: Date.now() }); });
+  document.getElementById('act').addEventListener('click', function () { send({ t: 'phone', ev: GAMES[GAME].actEv, ts: Date.now() }); if (navigator.vibrate) navigator.vibrate(15); });
+  calBtn.addEventListener('click', function () {
+    if (quat) { send({ t: 'phone', ev: 'cal', q: quat, ts: Date.now() }); st.textContent = 'Calibrated! Ab khelo.'; }
+    if (navigator.vibrate) navigator.vibrate(20);
+  });
+  // cricket run button visibility: game sends settings with runMode; cricket shows RUN only in button mode
+  window.__setActVisible = function (on) { document.getElementById('act').style.display = on ? 'block' : 'none'; };
+})();
+</script>
+</body>
+</html>

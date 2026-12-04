@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>VYNTRA Bowling - Phone is your Sword</title>
+<meta name="description" content="First-person zombie ball arena. Your phone is the ball - move your ball and score against AI.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VYNTRA">
+<meta property="og:title" content="VYNTRA Bowling">
+<meta property="og:description" content="First-person zombie ball arena. Your phone is the ball.">
+<meta property="og:image" content="https://vyntra-7xx.pages.dev/og.jpg">
+<style>
+  :root { --bg:#07090f; --panel:#0d1220; --line:#1e2a45; --text:#e8ecf4; --dim:#8b93a7; --acc:#44ddce; --acc2:#2f6df6; --warn:#ffb020; --good:#35d07f; }
+  * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; }
+  body { background:var(--bg); color:var(--text); font-family:system-ui,'Segoe UI',Roboto,sans-serif; }
+  .screen { position:fixed; inset:0; display:none; }
+  .screen.on { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #screen-load { background:radial-gradient(1200px 700px at 50% 30%, #140c0c, #07090f); }
+  #screen-load .ttl { font-size:34px; font-weight:900; letter-spacing:.12em; }
+  #screen-load .ttl span { color:var(--acc); }
+  #screen-load .bar { width:220px; height:6px; border-radius:3px; background:#1c1313; margin-top:18px; overflow:hidden; }
+  #screen-load .bar i { display:block; height:100%; width:40%; background:var(--acc); border-radius:3px; animation:ld 1.1s ease-in-out infinite; }
+  @media(max-width:600px){#screen-menu h1{font-size:28px}.mbtn{max-width:90vw}#hud-btns{top:90px}.hbtn{min-width:110px}#menu-note{color:#a6aabd}}
+  @keyframes ld { 0%{margin-left:-40%} 100%{margin-left:100%} }
+  #screen-menu { background:radial-gradient(1200px 700px at 50% 20%, #160d0d, #07090f); text-align:center; padding:20px; overflow-y:auto; }
+  #screen-menu h1 { font-size:42px; font-weight:900; letter-spacing:.08em; }
+  #screen-menu h1 span { color:var(--acc); }
+  #screen-menu .sub { color:var(--dim); margin:8px 0 18px; font-size:15px; }
+  .seg { display:inline-flex; background:#101625; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-bottom:18px; }
+  .seg button { border:0; background:none; color:var(--dim); padding:10px 20px; font-size:14px; font-weight:800; cursor:pointer; letter-spacing:.04em; }
+  .seg button.on { background:var(--acc); color:#1a0606; }
+  .mbtn { display:block; width:320px; margin:10px auto; padding:16px; border:0; border-radius:14px; font-size:18px; font-weight:800; cursor:pointer; letter-spacing:.04em; }
+  .mbtn.go { background:var(--acc); color:#1a0606; }
+  .mbtn.alt { background:#182238; color:var(--text); border:1px solid var(--line); }
+  .mbtn:active { transform:scale(.98); }
+  .mbtn:disabled { opacity:.45; cursor:default; }
+  #menu-note { margin-top:14px; color:#5a6478; font-size:13px; max-width:460px; line-height:1.6; }
+  .qseg { display:inline-flex; background:#101625; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:0 auto 14px; }
+  .qseg button { border:0; background:none; color:var(--dim); padding:8px 14px; font-size:12px; font-weight:800; cursor:pointer; }
+  .qseg button.on { background:#2f6df6; color:#fff; }
+  #screen-game { background:#000; }
+  #gl { position:absolute; inset:0; }
+  #hud { position:absolute; inset:0; pointer-events:none; z-index:5; }
+  #score-wrap { position:absolute; top:10px; left:50%; transform:translateX(-50%); text-align:center; background:rgba(8,10,18,.72); border:1px solid var(--line); border-radius:14px; padding:8px 18px 10px; min-width:230px; }
+  #score-line { font-size:22px; font-weight:900; letter-spacing:.05em; }
+  #score-line .wv { color:var(--warn); } #score-line .kl { color:var(--acc); }
+  #hp-wrap { height:8px; background:#2a1215; border-radius:4px; margin-top:6px; overflow:hidden; }
+  #hp-bar { display:block; height:100%; width:100%; background:linear-gradient(90deg,#e84545,#ff7a45); border-radius:4px; transition:width .2s; }
+  #banner { position:absolute; top:24%; left:50%; transform:translate(-50%,-50%); font-size:30px; font-weight:900; text-align:center; letter-spacing:.04em; text-shadow:0 2px 18px rgba(0,0,0,.85); opacity:0; transition:opacity .25s; white-space:pre-line; }
+  #banner.show { opacity:1; }
+  #banner .sub2 { display:block; font-size:14px; color:var(--dim); font-weight:700; margin-top:6px; letter-spacing:.02em; }
+  #fps { position:absolute; left:10px; top:10px; font-size:12px; color:#5a6478; font-weight:700; background:rgba(8,10,18,.6); padding:4px 8px; border-radius:8px; }
+  #hud-btns { position:absolute; top:10px; right:10px; display:flex; flex-direction:column; gap:8px; pointer-events:auto; z-index:7; }
+  .hbtn { background:rgba(20,14,18,.85); color:var(--text); border:1px solid #4a2c33; border-radius:10px; padding:9px 12px; font-size:12px; font-weight:800; letter-spacing:.05em; cursor:pointer; min-width:118px; text-align:center; }
+  .hbtn:active { background:#3c2530; }
+  .hbtn.on { border-color:var(--acc); color:var(--acc); }
+  .rotb { position:absolute; bottom:26px; z-index:6; pointer-events:auto; background:rgba(20,14,18,.85); color:var(--text); border:1px solid #4a2c33; border-radius:16px; width:84px; height:84px; font-size:30px; font-weight:900; cursor:pointer; opacity:.9; user-select:none; }
+  .rotb:active { background:#3c2530; }
+  #rot-l { left:18px; } #rot-r { right:18px; }
+  #tut { position:absolute; bottom:120px; left:50%; transform:translateX(-50%); background:rgba(8,10,18,.8); border:1px solid var(--line); border-radius:12px; padding:10px 16px; font-size:13px; color:#c8d2e8; max-width:440px; text-align:center; line-height:1.5; display:none; }
+  #dmg { position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, transparent 45%, rgba(200,20,20,.55) 100%); opacity:0; transition:opacity .12s; }
+  #pair-box { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(10,12,22,.95); border:1px solid var(--line); border-radius:16px; padding:22px 26px; text-align:center; z-index:200; display:none; min-width:300px; }
+  #pair-code { font-size:44px; font-weight:900; letter-spacing:14px; color:var(--acc); padding-left:14px; }
+  #pair-status { color:var(--dim); font-size:13px; margin-top:8px; line-height:1.5; }
+  #cam { cursor:crosshair; position:absolute; left:10px; bottom:118px; width:180px; border-radius:10px; border:2px solid var(--line); transform:scaleX(-1); display:none; z-index:6; }
+  #cam.show { display:block; }
+  #obj-hint { position:absolute; left:10px; bottom:96px; width:180px; font-size:11px; color:var(--warn); text-align:center; display:none; z-index:6; line-height:1.4; }
+  #over-box { pointer-events:auto; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(10,12,22,.95); border:1px solid var(--line); border-radius:16px; padding:26px 30px; text-align:center; z-index:9; display:none; }
+  #over-box h2 { font-size:28px; letter-spacing:.06em; }
+  #over-box .big { font-size:40px; font-weight:900; color:var(--acc); margin:10px 0 4px; }
+  #over-box .dim2 { color:var(--dim); font-size:13px; margin-bottom:16px; }
+@media(max-width:600px){#hud-btns{top:116px!important}}</style>
+</head>
+<body>
+<div class="screen on" id="screen-load"><div class="ttl">VYNTRA <span>BOWLING</span></div><div class="bar"><i></i></div></div>
+<div class="screen" id="screen-menu">
+<h1>VYNTRA <span>BOWLING</span></h1><div class="sub">Swing your phone like a bowling ball. 10 frames. Swing, spin, strike.</div>
+<div class="seg" id="seg-diff"><button data-d="easy" class="on">EASY</button><button data-d="medium">MEDIUM (WOBBLE)</button><button data-d="hard">HARD (BIG WOBBLE)</button></div>
+<div class="qseg" id="seg-q"><button data-q="low">LOW / i3</button><button data-q="medium" class="on">MED</button><button data-q="high">HIGH</button></div>
+<button class="mbtn go" id="btn-phone">PHONE AS BALL</button><button class="mbtn alt" id="btn-camobj">CAMERA OBJECT</button><button class="mbtn alt" id="btn-laptop">LAPTOP / MOUSE</button>
+<div id="menu-note">Pair the phone, hold it like the TT paddle handle, CALIBRATE, then move and swing your hand to guide the ball. Camera mode: click a bright colored object in the preview. Mouse mode: move your mouse over the table. Slow swing = gentle roll, fast swing = power. Twist your wrist for spin. Keep your grip firm and use small motions in clear space.</div></div>
+<div class="screen" id="screen-game"><canvas id="gl"></canvas><div id="hud"><div id="score-wrap"><div id="score-line">FRAME 1 | 0 PTS</div><div id="info" style="font-size:12px;color:#a6b9d2">10 frames</div></div><div id="fps"></div><div id="banner"></div><div id="hud-btns"><button class="hbtn" id="btn-inv">INVERSE: OFF</button><button class="hbtn" id="btn-pause">PAUSE</button><button class="hbtn" id="btn-serve">ROLL</button><button class="hbtn" id="btn-menu">MENU</button></div><div id="tut"></div><div id="frames" style="position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#0c1426dd;padding:12px;border-radius:12px;max-width:85vw;font-size:13px;color:#cdddf2"></div><div id="pair-box"><div>PHONE CODE</div><div id="pair-code">----</div><div id="pair-status">Phone: hub > PAIR YOUR PHONE > choose BOWLING</div></div><div id="over-box"><h2 id="over-title">MATCH OVER</h2><div class="big" id="over-score"></div><button class="mbtn go" id="btn-again">PLAY AGAIN</button></div></div><video id="cam" autoplay playsinline muted></video><div id="obj-hint">Click the colored part of your object</div></div>
+<script>
+/* TTAI - phone pairing + paddle tracker (adapted from Maidaan, proven blocks) */
+'use strict';
+window.BAI = (function () {
+  var AI = { ready: false, state: 'idle', phone: null, delegate: 'NONE', _peer: null, _peerConn: null };
+  var CDNS = [
+    'https://cdn.jsdelivr.net/npm/peerjs@1/dist/peerjs.min.js',
+    'https://unpkg.com/peerjs@1/dist/peerjs.min.js'
+  ];
+  var peerPromise = null;
+  function loadPeer() {
+    if (window.Peer) return Promise.resolve(window.Peer);
+    if (peerPromise) return peerPromise;
+    peerPromise = new Promise(function (resolve, reject) {
+      var i = 0;
+      (function next() {
+        if (i >= CDNS.length) { reject(new Error('peerjs load failed')); return; }
+        var s = document.createElement('script');
+        s.src = CDNS[i++];
+        s.onload = function () { resolve(window.Peer); };
+        s.onerror = next;
+        document.head.appendChild(s);
+      })();
+    });
+    return peerPromise;
+  }
+  /* quaternion helpers [w,x,y,z] */
+  function qmul(a, b) {
+    return [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3], a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+            a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1], a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+  }
+  function qconj(q) { return [q[0], -q[1], -q[2], -q[3]]; }
+  function qnorm(q) { var l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return [q[0]/l, q[1]/l, q[2]/l, q[3]/l]; }
+  function qrot(q, v) {
+    var w = q[0], x = q[1], y = q[2], z = q[3];
+    var tx = 2*(y*v[2]-z*v[1]), ty = 2*(z*v[0]-x*v[2]), tz = 2*(x*v[1]-y*v[0]);
+    return [v[0]+w*tx+(y*tz-z*ty), v[1]+w*ty+(z*tx-x*tz), v[2]+w*tz+(x*ty-y*tx)];
+  }
+  AI.qmul = qmul; AI.qconj = qconj; AI.qnorm = qnorm; AI.qrot = qrot;
+
+  AI.startPhonePair = function (opts) {
+    opts = opts || {};
+    var self = this;
+    this.state = 'loading';
+    return loadPeer().then(function (Peer) {
+      return new Promise(function (resolve, reject) {
+        var code = String(1000 + Math.floor(Math.random() * 9000));
+        var peer;
+        var PEER_ICE = { iceServers: [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turns:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+  ] };
+  if (localStorage.getItem('vyntra-force-relay') === '1') PEER_ICE.iceTransportPolicy = 'relay';
+        try { peer = new Peer('bowling-' + code, { debug: 0, config: PEER_ICE }); } catch (e) { reject(e); return; }
+        self._peer = peer;
+        var registered = false;
+        var regTimer = setTimeout(function () {
+          if (!registered) {
+            self.state = 'error';
+            self.error = 'Pairing server se 12s me nahi juda. Internet/VPN check karo.';
+            if (opts.onStatus) opts.onStatus(self.error);
+            try { peer.destroy(); } catch (e) {}
+            reject(new Error('broker timeout'));
+          }
+        }, 12000);
+        peer.on('open', function () {
+          registered = true; clearTimeout(regTimer);
+          self._pairCode = code;
+          if (opts.onCode) opts.onCode(code);
+        });
+        peer.on('connection', function (conn) {
+          try {   // PAIR DIAG (laptop-pairing debug): visible bottom-left + console; he can screenshot it
+            var _dg = [];
+            var _dlog = function (s) {
+              _dg.push(s); if (_dg.length > 14) _dg.shift();
+              var el = document.getElementById('pair-diag');
+              if (!el) { el = document.createElement('div'); el.id = 'pair-diag'; el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;font-size:10px;color:#7f8aa5;max-width:62vw;word-break:break-all;background:rgba(8,12,22,.72);padding:4px 8px;border-radius:8px;pointer-events:none'; document.body.appendChild(el); }
+              el.textContent = 'diag: ' + _dg.join(' ');
+            };
+            conn.on('open', function () { _dlog('conn-open'); });
+            conn.on('error', function (e) { _dlog('conn-err:' + (e && e.type || e)); });
+            var _pc = conn.peerConnection;
+            if (_pc) {
+              _pc.addEventListener('icecandidate', function (e) { _dlog('cand:' + (e.candidate ? (e.candidate.type || '?') : 'end')); });
+              _pc.addEventListener('iceconnectionstatechange', function () { _dlog('ice:' + _pc.iceConnectionState); });
+              _pc.addEventListener('connectionstatechange', function () { _dlog('pc:' + _pc.connectionState); });
+            } else _dlog('no-pc-yet');
+          } catch (e) {}
+          self._peerConn = conn;
+          conn.on('data', function (m) {
+            if (m && m.t === 'phone' && m.q) {
+              self.phone = { q: m.q, g: m.g, a: m.a, tsLocal: Date.now() };
+            }
+            if (opts.onMsg) opts.onMsg(m);
+          });
+          conn.on('open', function () {
+            self.ready = true; self.state = 'ready'; self.delegate = 'PHONE';
+            if (opts.onStatus) opts.onStatus('Phone paired! Paddle jaise pakdo aur CALIBRATE dabao.');
+            resolve(code);
+          });
+          conn.on('close', function () {
+            if (self.state === 'ready') { self.state = 'error'; if (opts.onStatus) opts.onStatus('Phone connection gaya - phone page refresh karke dobara pair karo.'); }
+          });
+        });
+        peer.on('error', function (e) {
+          var t = e && e.type;
+          clearTimeout(regTimer);
+          if (t === 'unavailable-id' && !registered && !self._retriedCode) {
+            self._retriedCode = true;
+            try { peer.destroy(); } catch (e2) {}
+            self.startPhonePair(opts).then(resolve, reject);
+            return;
+          }
+          if (!registered) {
+            self.state = 'error';
+            var msg = (t === 'unavailable-id') ? 'Ye code busy tha - retry karo.' : 'Pairing server tak nahi pahuncha - internet check karo.';
+            if (opts.onStatus) opts.onStatus(msg);
+            reject(e);
+          }
+        });
+      });
+    });
+  };
+  AI.send = function (o) { if (this._peerConn && this._peerConn.open) { try { this._peerConn.send(o); } catch (e) {} } };
+
+  /* PaddleTracker: phone quaternion -> paddle pose around player end */
+  var REST_DIR = [0, 0.18, -0.98];    // paddle face toward table (forward -z), slight up tilt
+  var REST_UP  = [0, 1, 0];
+  function PaddleTracker() {
+    this.calibrated = false; this.qCal = null;
+    this.present = false;
+    this._dq = [1, 0, 0, 0]; this._lastTs = 0;
+    this.pos = { x: 0, y: 1.05, z: 1.55 };      // world paddle position (player end z+)
+    this.vel = { x: 0, y: 0, z: 0 };
+    this.normal = { x: 0, y: 0.18, z: -0.98 };
+    this.rawSpeed = 0; this.swingThreshold = 2.0; this.gain = 1.0;
+    this.swing = null; this.lastSwing = null;
+    this._pp = null; this._pt = 0;
+    this.anchor = { x: 0.35, y: 1.0, z: 1.55 };  // right-hand side anchor
+  }
+  PaddleTracker.prototype.calibrate = function () {
+    var P = AI.phone;
+    if (!P || !P.q) return false;
+    this.qCal = [P.q[0], P.q[1], P.q[2], P.q[3]];
+    this.calibrated = true;
+    return true;
+  };
+  PaddleTracker.prototype.setAnchor = function (ax, az) {
+    this.anchor.x = 0.35 + (ax || 0);
+    this.anchor.z = 1.55 + (az || 0);
+  };
+  PaddleTracker.prototype.update = function (now) {
+    var P = AI.phone;
+    if (!P || !P.q || !P.tsLocal || now - P.tsLocal > 1500) {
+      this.present = false;
+      this.rawSpeed *= 0.85; this.vel.x *= 0.8; this.vel.y *= 0.8; this.vel.z *= 0.8;
+      return;
+    }
+    this.present = true;
+    var fresh = P.tsLocal !== this._lastTs;
+    if (fresh) this._lastTs = P.tsLocal;
+    if (!this.qCal) {
+      // auto-calibrate on the first live pose: paddle must move the moment the phone streams.
+      // (manual CALIBRATE still re-zeros the stance later)
+      this.qCal = [P.q[0], P.q[1], P.q[2], P.q[3]];
+      this.calibrated = true;
+    }
+    var dq = qnorm(qmul(qconj(this.qCal), P.q));
+    if (P.g) {   // gyro dead-reckoning to now
+      var el = Math.max(0, Math.min(0.09, (now - P.tsLocal) / 1000));
+      var gn = Math.hypot(P.g[0], P.g[1], P.g[2]);
+      if (gn > 0.04 && el > 0.001) {
+        var ang = gn * el, s2 = Math.sin(ang / 2);
+        dq = qnorm(qmul(dq, [Math.cos(ang / 2), P.g[0] / gn * s2, P.g[1] / gn * s2, P.g[2] / gn * s2]));
+      }
+    }
+    var dot = this._dq[0]*dq[0] + this._dq[1]*dq[1] + this._dq[2]*dq[2] + this._dq[3]*dq[3];
+    if (dot < 0) dq = [-dq[0], -dq[1], -dq[2], -dq[3]];
+    this._dq = qnorm([this._dq[0]*0.25 + dq[0]*0.75, this._dq[1]*0.25 + dq[1]*0.75,
+                      this._dq[2]*0.25 + dq[2]*0.75, this._dq[3]*0.25 + dq[3]*0.75]);
+    var D = this._dq;
+    // face normal + up from rotated rest vectors
+    var n = qrot(D, REST_DIR), nl = Math.hypot(n[0], n[1], n[2]) || 1;
+    this.normal = { x: n[0]/nl, y: n[1]/nl, z: n[2]/nl };
+    // position: lever-arm displacement of a virtual handle point
+    var o = qrot(D, [0, -0.22, 0]);
+    var offX = (o[0]) * 1.7 * this.gain, offY = (o[1] + 0.22) * 1.5 * this.gain, offZ = (o[2]) * 0.8 * this.gain;
+    // yaw (turning the phone left/right like a handle) also moves the paddle sideways - pure lever-arm rotation gave no lateral response
+    var yaw = 2 * Math.atan2(D[2], D[0]);
+    offX += Math.sin(yaw) * 0.9 * this.gain;
+    var nx = Math.max(-0.85, Math.min(0.85, this.anchor.x + offX));
+    var ny = Math.max(0.68, Math.min(1.6, 1.05 + offY));
+    var nz = Math.max(1.05, Math.min(2.1, this.anchor.z + offZ));
+    if (fresh) {
+      var gyroN = P.g ? Math.hypot(P.g[0], P.g[1], P.g[2]) : 0;
+      this.rawSpeed = this.rawSpeed * 0.35 + gyroN * 0.65;
+      if (this._pt) {
+        var dt = Math.max(0.005, (P.tsLocal - this._pt) / 1000);
+        this.vel.x = this.vel.x * 0.4 + ((nx - this._pp.x) / dt) * 0.6;
+        this.vel.y = this.vel.y * 0.4 + ((ny - this._pp.y) / dt) * 0.6;
+        this.vel.z = this.vel.z * 0.4 + ((nz - this._pp.z) / dt) * 0.6;
+      }
+      this._pp = { x: nx, y: ny, z: nz }; this._pt = P.tsLocal;
+      this._detectSwing(now);
+    } else { this.rawSpeed *= 0.96; }
+    this.pos.x = nx; this.pos.y = ny; this.pos.z = nz;
+  };
+  PaddleTracker.prototype._detectSwing = function (now) {
+    var th = this.swingThreshold, sp = this.rawSpeed;
+    if (!this.swing) {
+      if (sp > th) this.swing = { t0: now, peak: sp };
+    } else {
+      var s = this.swing;
+      if (sp > s.peak) s.peak = sp;
+      if (sp < s.peak * 0.55 || now - s.t0 > 350) {
+        if (s.peak > th) this.lastSwing = { t: now, peak: s.peak };
+        this.swing = null;
+      }
+    }
+  };
+  PaddleTracker.prototype.takeSwing = function () { var s = this.lastSwing; this.lastSwing = null; return s; };
+  AI.newPaddleTracker = function () { return new PaddleTracker(); };
+
+  /* ---------- calibrated color object tracker (racket/bottle/any bright object) ---------- */
+  AI.objCalib = null;
+  AI.objScan = { present: false, ts: 0 };
+  AI.video = null;
+  try { AI.objCalib = JSON.parse(localStorage.getItem('vyntra-bowling-objcalib') || 'null'); } catch (e) { AI.objCalib = null; }
+  function _objCanvas() {
+    if (!AI._objCv) { AI._objCv = document.createElement('canvas'); AI._objCv.width = 160; AI._objCv.height = 120; }
+    return AI._objCv;
+  }
+  function _rgb2h(r, g, b) {
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (d < 1e-6) return 0;
+    var h;
+    if (mx === r) h = ((g - b) / d) % 6;
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  }
+  AI._drawObjSource = function (ctx, W, H) { ctx.drawImage(this.video, 0, 0, W, H); };   // QA-overridable
+  AI.startCamera = function (videoEl) {
+    var self = this;
+    return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 30, max: 30 } }, audio: false })
+      .then(function (stream) {
+        videoEl.srcObject = stream; videoEl.muted = true; videoEl.playsInline = true;
+        return videoEl.play().then(function () { self.video = videoEl; });
+      });
+  };
+  AI.calibrateObjectAt = function (vx, vy) {
+    if (!this.video || !this.video.videoWidth) return null;
+    var cv = _objCanvas(), ctx = cv.getContext('2d', { willReadFrequently: true });
+    this._drawObjSource(ctx, cv.width, cv.height);
+    var cx = Math.round(vx / this.video.videoWidth * cv.width);
+    var cy = Math.round(vy / this.video.videoHeight * cv.height);
+    var img = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    var rs = [], gs = [], bs = [];
+    for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+      var x = Math.min(cv.width - 1, Math.max(0, cx + dx)), y = Math.min(cv.height - 1, Math.max(0, cy + dy));
+      var o = (y * cv.width + x) * 4;
+      rs.push(img[o]); gs.push(img[o + 1]); bs.push(img[o + 2]);
+    }
+    rs.sort(); gs.sort(); bs.sort();
+    var r8 = rs[rs.length >> 1], g8 = gs[gs.length >> 1], b8 = bs[bs.length >> 1];
+    var mx = Math.max(r8, g8, b8), mn = Math.min(r8, g8, b8);
+    var v = mx / 255, sat = mx ? (mx - mn) / mx : 0;
+    if (sat < 0.18) return { error: 'Ye spot gray/white/black lagta hai - object ke COLORED part pe click karo.' };
+    this.objCalib = { h: _rgb2h(r8, g8, b8), s: sat, v: v, len: 0 };
+    try { localStorage.setItem('vyntra-bowling-objcalib', JSON.stringify(this.objCalib)); } catch (e) {}
+    return { h: Math.round(this.objCalib.h), s: +sat.toFixed(2), v: +v.toFixed(2) };
+  };
+  AI.clearObjectCalib = function () {
+    this.objCalib = null;
+    try { localStorage.removeItem('vyntra-bowling-objcalib'); } catch (e) {}
+  };
+  AI._scanObjectFrame = function () {
+    var out = this.objScan;
+    if (!this.objCalib || !this.video || !this.video.videoWidth) { out.present = false; return; }
+    var cv = _objCanvas(), ctx = cv.getContext('2d', { willReadFrequently: true });
+    this._drawObjSource(ctx, cv.width, cv.height);
+    var W = cv.width, H = cv.height, N = W * H;
+    var img = ctx.getImageData(0, 0, W, H).data;
+    var c = this.objCalib;
+    var tolH = 16, minS = Math.max(0.2, c.s - 0.22), maxS = Math.min(1, c.s + 0.3);
+    var minV = Math.max(0.1, c.v - 0.35), maxV = Math.min(1, c.v + 0.35);
+    var mask = AI._objMask || (AI._objMask = new Uint8Array(N));
+    mask.fill(0);
+    for (var i = 0; i < N; i++) {
+      var o = i * 4, r8 = img[o], g8 = img[o + 1], b8 = img[o + 2];
+      var mx = r8 > g8 ? (r8 > b8 ? r8 : b8) : (g8 > b8 ? g8 : b8);
+      var mn = r8 < g8 ? (r8 < b8 ? r8 : b8) : (g8 < b8 ? g8 : b8);
+      var v = mx / 255; if (v < minV || v > maxV) continue;
+      var sat = mx ? (mx - mn) / mx : 0; if (sat < minS || sat > maxS) continue;
+      var dh = Math.abs(_rgb2h(r8, g8, b8) - c.h); if (dh > 180) dh = 360 - dh;
+      if (dh <= tolH) mask[i] = 1;
+    }
+    var lab = AI._objLab || (AI._objLab = new Int32Array(N));
+    lab.fill(-1);
+    var bestN = 0, bestL = -1, nLab = 0;
+    var stack = AI._objStack || (AI._objStack = new Int32Array(N));
+    for (var s0 = 0; s0 < N; s0++) {
+      if (!mask[s0] || lab[s0] >= 0) continue;
+      var sp = 0, cnt = 0;
+      stack[sp++] = s0; lab[s0] = nLab;
+      while (sp > 0) {
+        var cur = stack[--sp]; cnt++;
+        var cx0 = cur % W;
+        if (cx0 > 0 && mask[cur - 1] && lab[cur - 1] < 0) { lab[cur - 1] = nLab; stack[sp++] = cur - 1; }
+        if (cx0 < W - 1 && mask[cur + 1] && lab[cur + 1] < 0) { lab[cur + 1] = nLab; stack[sp++] = cur + 1; }
+        if (cur >= W && mask[cur - W] && lab[cur - W] < 0) { lab[cur - W] = nLab; stack[sp++] = cur - W; }
+        if (cur < N - W && mask[cur + W] && lab[cur + W] < 0) { lab[cur + W] = nLab; stack[sp++] = cur + W; }
+      }
+      if (cnt > bestN) { bestN = cnt; bestL = nLab; }
+      nLab++;
+    }
+    if (bestL < 0 || bestN < 26) { out.present = false; return; }
+    var n = 0, sx0 = 0, sy0 = 0;
+    for (var j = 0; j < N; j++) if (lab[j] === bestL) { sx0 += j % W; sy0 += (j / W) | 0; n++; }
+    out.x = sx0 / n / W; out.y = sy0 / n / H;
+    out.area = n;
+    out.present = true;
+    out.ts = performance.now();
+  };
+
+  /* ObjectTracker: camera blob -> paddle pose */
+  function ObjectTracker() {
+    this.present = false;
+    this.pos = { x: 0, y: 1.05, z: 1.55 };
+    this.vel = { x: 0, y: 0, z: 0 };
+    this.normal = { x: 0, y: 0.18, z: -0.98 };
+    this.rawSpeed = 0; this.swingThreshold = 1.4;
+    this.swing = null; this.lastSwing = null;
+    this._pp = null; this._pt = 0; this._scanEvery = 1; this._scanN = 0;
+    this.anchor = { x: 0, y: 1.0, z: 1.55 };
+  }
+  ObjectTracker.prototype.setAnchor = function (ax, az) { this.anchor.x = (ax || 0); this.anchor.z = 1.55 + (az || 0); };
+  ObjectTracker.prototype.calibrate = function () { return !!AI.objCalib; };
+  ObjectTracker.prototype.update = function (now) {
+    this._scanN++;
+    if (this._scanN % this._scanEvery === 0) AI._scanObjectFrame();
+    var sc = AI.objScan;
+    if (!sc.present || now - sc.ts > 500) { this.present = false; this.rawSpeed *= 0.85; return; }
+    this.present = true;
+    // mirrored x (camera is a mirror), map frame -> table-end reach box
+    var nx = Math.max(-0.85, Math.min(0.85, this.anchor.x + (0.5 - sc.x) * 2.4));
+    var ny = Math.max(0.68, Math.min(1.6, 0.68 + (1 - sc.y) * 1.35));
+    var nz = this.anchor.z;
+    if (this._pt) {
+      var dt = Math.max(0.005, (now - this._pt) / 1000);
+      var vx = (nx - this._pp.x) / dt, vy = (ny - this._pp.y) / dt;
+      this.vel.x = this.vel.x * 0.25 + vx * 0.75;
+      this.vel.y = this.vel.y * 0.25 + vy * 0.75;
+      var sp = Math.hypot(this.vel.x, this.vel.y);
+      this.rawSpeed = this.rawSpeed * 0.25 + sp * 0.75;
+      this._detectSwing(now);
+    }
+    this._pp = { x: nx, y: ny }; this._pt = now;
+    var lead = Math.min(0.1, Math.max(0, (now - sc.ts) / 1000));
+    this.pos.x += (nx - this.pos.x) * 0.75 + this.vel.x * lead * 0.7;
+    this.pos.y += (ny - this.pos.y) * 0.75 + this.vel.y * lead * 0.7;
+    this.pos.z = nz;
+  };
+  ObjectTracker.prototype._detectSwing = PaddleTracker.prototype._detectSwing;
+  ObjectTracker.prototype.takeSwing = function () { var s = this.lastSwing; this.lastSwing = null; return s; };
+  AI.newObjectTracker = function () { return new ObjectTracker(); };
+  return AI;
+})();
+</script>
+<script>
+'use strict';
+(function(){
+var AI=window.BAI,$=id=>document.getElementById(id),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+var SET={input:'mouse',quality:'medium',diff:'easy',inverse:false};
+var G={phase:'menu',paused:false,frames:[],rolls:[],frame:1,ballInFrame:0,aim:0,spin:0,power:.65,qCal:null,prevGyro:0,peak:0,lastRoll:0,tracking:null,t:0};
+var B={x:0,z:7.3,vx:0,vz:0,spin:0,hit:false};var pins=[],scene,cam,renderer,ball,pm=[],last=0,fpsT=0,nF=0,turnT=0;
+var pinPositions=[];for(var row=0;row<4;row++)for(var col=0;col<=row;col++)pinPositions.push({x:(col-row/2)*.36,z:-5-row*.35});
+function show(id){['screen-load','screen-menu','screen-game'].forEach(x=>$(x).classList.toggle('on',x===id))}
+function score(rolls){var total=0,i=0;for(var f=0;f<10;f++){if(rolls[i]===undefined)break;if(rolls[i]===10){if(rolls[i+2]===undefined)break;total+=10+rolls[i+1]+rolls[i+2];i++}else{if(rolls[i+1]===undefined)break;var sum=rolls[i]+rolls[i+1];if(sum===10){if(rolls[i+2]===undefined)break;total+=10+rolls[i+2]}else total+=sum;i+=2}}return total}
+function banner(s){$('banner').textContent=s;$('banner').classList.add('show');setTimeout(()=>$('banner').classList.remove('show'),1300)}
+function mesh(g,c,x,y,z){var m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.1}));m.position.set(x,y,z);scene.add(m);return m}
+function build(){if(scene)return;scene=new THREE.Scene();scene.background=new THREE.Color(0x080e20);scene.fog=new THREE.Fog(0x080e20,15,45);renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:SET.quality!=='low'});renderer.setPixelRatio(SET.quality==='low'?.75:SET.quality==='high'?Math.min(devicePixelRatio,1.5):1);renderer.setSize(innerWidth,innerHeight);cam=new THREE.PerspectiveCamera(57,innerWidth/innerHeight,.05,60);cam.position.set(0,2.7,11);cam.lookAt(0,.3,-2);scene.add(new THREE.HemisphereLight(0xd7e6ff,0x1c2036,1.1));var light=new THREE.DirectionalLight(0xffffff,1);light.position.set(0,7,3);scene.add(light);
+mesh(new THREE.BoxGeometry(2.55,.16,18),0xb67f43,0,-.1,0);for(var x=-1.16;x<1.25;x+=.2)mesh(new THREE.BoxGeometry(.008,.004,18),0x98652f,x,-.015,0);
+for(var side of [-1,1]){mesh(new THREE.BoxGeometry(.35,.12,18),0x26314b,side*1.48,-.14,0);mesh(new THREE.BoxGeometry(.08,.3,18.2),0x764cc0,side*1.7,.05,0);mesh(new THREE.BoxGeometry(.025,.02,18),0x35e8d4,side*1.69,.22,0)}
+mesh(new THREE.BoxGeometry(3.5,.1,2),0x172138,0,-.12,-10);mesh(new THREE.BoxGeometry(2.5,.01,.06),0xdde7fa,0,.002,6.8);for(var x=-.8;x<=.81;x+=.4){var a=mesh(new THREE.ConeGeometry(.055,.14,3),0x6b482e,x,.005,3.8);a.rotation.x=-Math.PI/2}
+mesh(new THREE.PlaneGeometry(45,55),0x111a2e,0,-.3,0).rotation.x=-Math.PI/2;
+for(var side of [-1,1]){mesh(new THREE.BoxGeometry(.2,4,35),0x0e1427,side*5,1.7,-2);for(var z=-10;z<10;z+=4){var glow=mesh(new THREE.BoxGeometry(.05,.05,2),0x8f55ff,side*4.85,2.8,z);glow.material.emissive.setHex(0x6333bb)}}
+ball=mesh(new THREE.SphereGeometry(.16,24,20),0x764ad8,0,.16,7.3);for(var p of pinPositions){var group=new THREE.Group();var body=new THREE.Mesh(new THREE.CylinderGeometry(.08,.11,.38,12),new THREE.MeshStandardMaterial({color:0xf4f6ff,roughness:.28}));body.position.y=.22;group.add(body);var neck=new THREE.Mesh(new THREE.CylinderGeometry(.042,.06,.2,12),body.material);neck.position.y=.48;group.add(neck);var head=new THREE.Mesh(new THREE.SphereGeometry(.067,12,10),body.material);head.position.y=.61;group.add(head);var stripe=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.055,12),new THREE.MeshStandardMaterial({color:0xef465b}));stripe.position.y=.49;group.add(stripe);group.position.set(p.x,0,p.z);scene.add(group);pm.push(group)}
+window.addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)})}
+function rack(){pins=pinPositions.map(p=>({x:p.x,z:p.z,up:true,fall:0,dx:0,dz:0}));pm.forEach((m,i)=>{m.visible=true;m.position.set(pins[i].x,0,pins[i].z);m.rotation.set(0,0,0)})}
+function hud(){var total=score(G.rolls);$('score-line').textContent='FRAME '+Math.min(10,G.frame)+' | '+total+' PTS';$('info').textContent=G.phase==='ready'?'Aim '+G.aim.toFixed(2)+' | Spin '+G.spin.toFixed(1)+' | ROLL / swing':'10 frames | Arcade physics';$('frames').textContent=G.frames.map((f,i)=>(i+1)+': '+f.map(n=>n===10?'X':n).join('/')).join('   ')}
+function ready() {B.x=G.aim;B.z=7.3;B.vx=B.vz=0;B.hit=false;G.phase='ready';$('btn-serve').style.display='';hud()}
+function start(){build();G.knocked=0;G.frames=[];G.rolls=[];G.frame=1;G.ballInFrame=0;G.paused=false;G.qCal=null;G.peak=0;G.aim=0;G.spin=0;G.gutter=false;rack();$('pair-box').style.display='none';$('over-box').style.display='none';$('btn-pause').textContent='PAUSE';show('screen-game');ready();$('tut').textContent='Aim with hand / mouse. Swing forward to roll. Twist = spin. Small controlled motion, keep your grip firm.';$('tut').style.display='block';setTimeout(()=>$('tut').style.display='none',13000);if(SET.input!=='camera'){$('cam').classList.remove('show');$('obj-hint').style.display='none';if(AI.video&&AI.video.srcObject)AI.video.srcObject.getTracks().forEach(t=>t.stop())}}
+function roll(power,spin){if(G.phase!=='ready'||G.paused)return false;G.lastRoll=performance.now();G.phase='rolling';G.gutter=false;G.peak=0;B.x=clamp(G.aim,-1.12,1.12);B.z=7.3;B.vx=G.aim*.08+(Math.random()*2-1)*({medium:.22,hard:.45}[SET.diff]||0);B.vz=-(5+clamp(power||G.power,.1,1)*6);B.spin=clamp(spin===undefined?G.spin:spin,-1,1);B.hit=false;turnT=0;$('btn-serve').style.display='none';hud();return true}
+function topple(i,dx,dz){var p=pins[i];if(!p.up)return;p.up=false;p.fall=.001;p.dx=dx;p.dz=dz;}
+function finishRoll(){if(G.phase!=='rolling'&&G.phase!=='settle')return;var knocked=pins.filter(p=>!p.up).length;var prev=G.knocked||0;var count=knocked-prev;G.knocked=knocked;G.rolls.push(count);var f=G.frames[G.frame-1]||(G.frames[G.frame-1]=[]);f.push(count);G.ballInFrame++;
+if(count===10)banner('STRIKE!');else if(knocked===10)banner('SPARE!');else banner(count+' PINS');
+var done=false,reset=false;
+if(G.frame<10){done=count===10||G.ballInFrame===2;if(done){G.frame++;G.ballInFrame=0;reset=true}}
+else {if(f.length===1){reset=count===10}else if(f.length===2){if(f[0]===10){reset=count===10}else if(f[0]+f[1]===10){reset=true}else done=true}else done=true;}
+if(done&&G.frame===10&&G.frames.length===10&&(G.frames[9].length>=2)&&(G.frames[9][0]!==10&&G.frames[9][0]+G.frames[9][1]!==10||G.frames[9].length>=3)){end();return}
+if(reset){rack();G.knocked=0}else pm.forEach((m,i)=>{if(!pins[i].up)m.visible=false});ready()}
+function end(){G.phase='over';hud();$('over-title').textContent='10 FRAMES COMPLETE';$('over-score').textContent=score(G.rolls)+' PTS';$('over-box').style.display='block'}
+function calibrate(){if(AI.phone)G.qCal=AI.phone.q.slice();G.peak=0;banner('CALIBRATED')}
+function poll(){if(G.phase!=='ready')return;if(SET.input==='phone'&&AI.phone&&Date.now()-AI.phone.tsLocal<1000){var p=AI.phone;if(!G.qCal)G.qCal=p.q.slice();var dq=AI.qmul(AI.qconj(G.qCal),p.q);var yaw=2*Math.atan2(dq[2],dq[0]);G.aim=clamp(Math.sin(yaw)*(SET.inverse?-1:1)*1.15,-1.1,1.1);G.spin=clamp(dq[3]*2,-1,1);var gm=Math.hypot(...(p.g||[0,0,0]));if(gm>2.8&&performance.now()-G.lastRoll>1200)roll(clamp(gm/8,.2,1),G.spin)}else if(SET.input==='camera'){if(!G.tracking)G.tracking=AI.newObjectTracker();G.tracking.update(performance.now());if(G.tracking.present){G.aim=clamp(G.tracking.pos.x*(SET.inverse?-1:1),-1.1,1.1);G.spin=clamp(G.tracking.vel.x*.12,-1,1);var swing=G.tracking.takeSwing();if(swing&&performance.now()-G.lastRoll>1200)roll(clamp(swing.peak/6,.2,1),G.spin)}}}
+function step(dt){G.t+=dt;if(G.phase==='rolling'){B.vx+=B.spin*.28*dt;B.x+=B.vx*dt;B.z+=B.vz*dt;B.vz*=Math.exp(-.015*dt);ball.rotation.x+=B.vz*dt*4;if(Math.abs(B.x)>1.2){G.gutter=true;B.x=Math.sign(B.x)*1.47;B.vx=0;B.spin=0;ball.position.y=-.03}
+if(!G.gutter){for(var i=0;i<pins.length;i++){var p=pins[i];if(p.up&&Math.hypot(B.x-p.x,B.z-p.z)<.26){topple(i,B.vx*.1,-.8);B.hit=true;B.vx+=(B.x-p.x)*.7;B.vz*=.92;}}}
+turnT+=dt;if(B.z< -7.1||turnT>5){G.phase='settle';turnT=.65}}
+if(G.phase==='settle'){turnT-=dt;if(turnT<=0)finishRoll()}
+// Cartoon pin-to-pin cascade with limited neighborhood reach.
+for(var i=0;i<pins.length;i++){var p=pins[i];if(p.up||p.fall>=1)continue;p.fall+=dt*3.5;p.x+=p.dx*dt*.4;p.z+=p.dz*dt*.35;if(p.fall>.12&&p.fall<.8){for(var j=0;j<pins.length;j++){if(pins[j].up&&Math.hypot(pins[j].x-p.x,pins[j].z-p.z)<.4&&pins[j].z<=p.z+.05)topple(j,(pins[j].x-p.x)*1.8,-.75)}}pm[i].rotation.x=-Math.min(1,p.fall)*Math.PI/2;pm[i].position.set(p.x,0,p.z)}
+}
+function loop(t){requestAnimationFrame(loop);if(!scene)return;var dt=Math.min(.04,(t-last)/1000||.016);last=t;if(G.phase==='menu'||G.phase==='pair'||G.paused)return;poll();if(G.phase!=='over'){for(var i=0;i<4;i++)step(dt/4)}if(G.phase==='ready'){B.x=G.aim;ball.position.y=.16;hud()}ball.position.x=B.x;ball.position.z=B.z;renderer.render(scene,cam);nF++;if(t-fpsT>1000){$('fps').textContent=nF+' fps';fpsT=t;nF=0}}
+$('btn-serve').onclick=()=>roll(G.power,G.spin);$('btn-inv').onclick=()=>{SET.inverse=!SET.inverse;$('btn-inv').textContent='INVERSE: '+(SET.inverse?'ON':'OFF');AI.send({t:'settings',inversePaddle:SET.inverse})};$('btn-menu').onclick=()=>{G.phase='menu';show('screen-menu')};$('btn-again').onclick=()=>{G.knocked=0;start()};$('btn-pause').onclick=()=>{G.paused=!G.paused;$('btn-pause').textContent=G.paused?'RESUME':'PAUSE'};
+for(var kind of ['diff','q'])document.querySelectorAll('#seg-'+kind+' button').forEach(b=>b.onclick=()=>{b.parentNode.querySelectorAll('button').forEach(a=>a.classList.remove('on'));b.classList.add('on');if(b.dataset.d){SET.diff=b.dataset.d;G.power=b.dataset.d==='easy'?.65:b.dataset.d==='medium'?.75:.85}else SET.quality=b.dataset.q});
+$('btn-laptop').onclick=()=>{SET.input='mouse';G.knocked=0;start()};window.addEventListener('mousemove',e=>{if(SET.input==='mouse'){G.aim=clamp((e.clientX/innerWidth-.5)*2.3,-1.1,1.1)*(SET.inverse?-1:1);G.spin=clamp((.5-e.clientY/innerHeight)*1.4,-1,1)}});window.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();roll(G.power,G.spin)}});
+$('btn-phone').onclick=()=>{SET.input='phone';G.phase='pair';show('screen-game');$('pair-box').style.display='block';if(AI._peer)AI._peer.destroy();AI.startPhonePair({onCode:c=>$('pair-code').textContent=c,onStatus:s=>$('pair-status').textContent=s,onMsg:m=>{if(!m)return;if(m.ev==='cal')calibrate();if(m.ev==='serve')roll(.65,G.spin);if(m.ev==='inverse')$('btn-inv').click();if(m.ev==='settings')AI.send({t:'settings',inversePaddle:SET.inverse});if(m.ev==='stance')G.aim=clamp(G.aim+(m.dx||0),-1.1,1.1)}}).then(()=>{G.knocked=0;start()}).catch(()=>{$('pair-status').textContent='Pair failed. Refresh and retry.'})};
+$('btn-camobj').onclick=()=>{SET.input='camera';AI.startCamera($('cam')).then(()=>{$('cam').classList.add('show');$('obj-hint').style.display='block';G.knocked=0;start()}).catch(()=>{$('menu-note').textContent='Camera denied. Allow access or use phone/mouse.'})};$('cam').onclick=e=>{var r=$('cam').getBoundingClientRect();var res=AI.calibrateObjectAt((1-(e.clientX-r.left)/r.width)*$('cam').videoWidth,(e.clientY-r.top)/r.height*$('cam').videoHeight);$('obj-hint').textContent=res&&res.error?res.error:'Calibrated. Swing object to roll.'};
+window.TekBowling={SET,G,AI,B,start,roll,step,finishRoll,score,calibrate,_pins:()=>pins,_rack:rack};
+var script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';script.onload=()=>{show('screen-menu');requestAnimationFrame(loop)};script.onerror=()=>{$('screen-load').textContent='Load failed. Refresh online.'};document.head.appendChild(script);
+})();
+</script><script src="vcareer.js"></script><script src="bowling-career.js"></script></body></html>
